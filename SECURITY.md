@@ -26,8 +26,10 @@ breaks are on in your vault's settings, and the folders on your PATH, to find
 pandoc. The first time
 a note is public, it reads which of your notes link to it. It reads the post
 status of the notes you have open, for their title bar, and the settings tab
-reads the path and properties of every note, and the names of the styles in
-Zotero's styles folder when you choose one there. For each publish, it writes the
+reads the path and properties of every note, the settings of Paper Trail, Due
+Credit and Take the Floor when they're installed (when Obsidian starts and
+after a change in its own settings), and the names of the styles
+in Zotero's styles folder when you choose one there. For each publish, it writes the
 files pandoc needs to a temporary folder and removes them afterwards, and until
 it hears back about a new post, it keeps the note's path and the time in
 Obsidian's local storage on this device. Into the note you publish it writes

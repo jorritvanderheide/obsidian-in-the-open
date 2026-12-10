@@ -333,6 +333,12 @@ under it, in the settings: a site that isn't https, a bibliography or style
 that isn't there, a papers folder with no notes in it, or a citation key
 property no note has.
 
+Paper Trail, Due Credit and Take the Floor ask for some of the same settings.
+When one of them is installed and uses another bibliography, citation style,
+papers folder, citation key property or pandoc, the setting says so, like "Due
+Credit uses ieee." A **Copy from Due Credit** button at the end of the
+settings then takes over its values in one click.
+
 <br/>
 
 ## 10 Works well with
@@ -362,7 +368,9 @@ site as in the file you send your supervisor.
 
 [Take the Floor](https://community.obsidian.md/plugins/take-the-floor) presents a note as slides, with
 your speaker notes on your own screen. It reads a note the same way In the Open does, with the same code.
-Give both plugins the same **Bibliography** and **Citation style**, and a post and a talk cite the same way.
+Give both plugins the same **Bibliography** and **Citation style**, or click
+**Copy from Take the Floor** in the settings, and a post and a talk cite the
+same way.
 
 <br/>
 
@@ -424,6 +432,11 @@ ships with, a fingerprint of the file pandoc released.
 - **The settings tab:** The path and properties of every note, while it's
   open, to say when your **Papers folder** has no notes or no note has your
   **Citation key property**.
+- **Your other citation plugins' settings:** the `data.json` of Paper Trail,
+  Due Credit and Take the Floor, when they're installed. In the Open reads
+  them when Obsidian starts, after you change one of its settings, and when
+  you click **Copy from …**, to say where they differ from yours and to copy
+  them.
 - **Your PATH:** The folders your computer looks in for programs, to find an
   installed pandoc.
 - **The built-in pandoc:** `pandoc-3.13.wasm` in your cache folder, when

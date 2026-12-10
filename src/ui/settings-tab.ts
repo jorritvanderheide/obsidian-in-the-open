@@ -1,14 +1,32 @@
 import { existsSync } from 'fs';
 import { homedir } from 'os';
 import { basename, join } from 'path';
-import { FileSystemAdapter, Notice, PluginSettingTab, SecretComponent, type App, type SettingDefinitionItem } from 'obsidian';
-import { bibliographyKind, bibliographyPaths, installedStyles, keyPropertyStatus, papersFolderStatus, stylePath } from 'obsidian-citation-core';
+import { FileSystemAdapter, Notice, PluginSettingTab, SecretComponent, type App, type SettingDefinitionAction, type SettingDefinitionItem } from 'obsidian';
+import {
+	bibliographyKind,
+	bibliographyPaths,
+	copyLabel,
+	differing,
+	installedStyles,
+	keyPropertyStatus,
+	papersFolderStatus,
+	sharedIn,
+	SIBLINGS,
+	siblingStatus,
+	stylePath,
+	type Shared,
+	type SharedKey,
+} from 'obsidian-citation-core';
 import { secure } from '../core/micropub';
 import { loadSettings, type Settings } from '../core/settings';
 import { pickStyle } from './style-picker';
 import type InTheOpen from '../main';
 
 export class SettingsTab extends PluginSettingTab {
+	/** The shared settings of the other citation plugins installed, as last read. */
+	private siblings: { name: string; shared: Shared }[] = [];
+	private reading = false;
+
 	constructor(
 		app: App,
 		private readonly plugin: InTheOpen,
@@ -25,6 +43,80 @@ export class SettingsTab extends PluginSettingTab {
 		this.plugin.settings = loadSettings({ ...this.plugin.settings, [key]: value });
 		await this.plugin.saveSettings();
 		this.update();
+		void this.readSiblings();
+	}
+
+	/**
+	 * Read the vault and the other plugins' settings again, and show the tab
+	 * as they are. Obsidian builds the tab when it's added, before the vault is
+	 * read, and opening it doesn't build it again.
+	 */
+	async refresh(): Promise<void> {
+		await this.readSiblings();
+		this.update();
+	}
+
+	/**
+	 * Read the other citation plugins' settings, and show again when they
+	 * changed. When Obsidian starts and after a change here: nothing says when
+	 * another plugin saves its settings.
+	 */
+	private async readSiblings(): Promise<void> {
+		if (this.reading) return;
+		this.reading = true;
+		try {
+			const siblings: { name: string; shared: Shared }[] = [];
+			for (const { id, name } of SIBLINGS) {
+				if (id === this.plugin.manifest.id) continue;
+				const shared = await this.sharedOf(id);
+				if (shared !== null) siblings.push({ name, shared });
+			}
+			if (JSON.stringify(siblings) === JSON.stringify(this.siblings)) return;
+			this.siblings = siblings;
+			this.update();
+		} finally {
+			this.reading = false;
+		}
+	}
+
+	/** A sibling's shared settings, or null when it isn't installed, never saved them, or they aren't JSON. */
+	private async sharedOf(id: string): Promise<Shared | null> {
+		try {
+			return sharedIn(id, JSON.parse(await this.app.vault.adapter.read(`${this.app.vault.configDir}/plugins/${id}/data.json`)));
+		} catch {
+			return null;
+		}
+	}
+
+	private own(): Shared {
+		const { bibliography, csl, literatureFolder, keyProperty, pandocPath } = this.plugin.settings;
+		return { bibliography, csl, literatureFolder, keyProperty, pandocPath };
+	}
+
+	/** What a sibling says otherwise about a shared setting, after a space, or nothing. */
+	private siblingStatus(key: SharedKey): string {
+		const status = siblingStatus(key, this.own(), this.siblings);
+		return status === null ? '' : ` ${status}`;
+	}
+
+	/** A button for each sibling whose shared settings differ, to use theirs. */
+	private copyButtons(): SettingDefinitionAction[] {
+		return this.siblings.flatMap(({ name, shared }) => {
+			const keys = differing(this.own(), shared);
+			if (keys.length === 0) return [];
+			return [{ name: `Copy from ${name}`, desc: copyLabel(name, keys), action: () => void this.copyFrom(name) }];
+		});
+	}
+
+	/** Use a sibling's shared settings, as its file says now: what the tab showed may be older. */
+	private async copyFrom(name: string): Promise<void> {
+		const id = SIBLINGS.find((sibling) => sibling.name === name)?.id;
+		const shared = id === undefined ? null : await this.sharedOf(id);
+		if (shared === null) return;
+		const copied = Object.fromEntries(differing(this.own(), shared).map((key) => [key, shared[key]]));
+		this.plugin.settings = loadSettings({ ...this.plugin.settings, ...copied });
+		await this.plugin.saveSettings();
+		await this.refresh();
 	}
 
 	/**
@@ -82,6 +174,7 @@ export class SettingsTab extends PluginSettingTab {
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem[] {
+		const copy = this.copyButtons();
 		return [
 			{
 				type: 'group',
@@ -122,7 +215,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Pandoc',
-						desc: "Leave it as pandoc to use an installed pandoc, which In the Open finds by itself, or set the full path to one. If there's none, In the Open offers to download pandoc's built-in version, once.",
+						desc: "Leave it as pandoc to use an installed pandoc, which In the Open finds by itself, or set the full path to one. If there's none, In the Open offers to download pandoc's built-in version, once." + this.siblingStatus('pandocPath'),
 						control: { type: 'text', key: 'pandocPath', placeholder: 'pandoc' },
 					},
 				],
@@ -135,22 +228,23 @@ export class SettingsTab extends PluginSettingTab {
 						name: 'Bibliography',
 						desc:
 							'The .bib file Better BibTeX keeps up to date, or a CSL JSON file. For more than one, like your own library and a group library, put each on a line of its own. A file can be in your vault, or anywhere else with a path that starts with / or ~. A link to one of their citation keys, like [[marsh2024]], is published as a citation. Leave it empty to publish without citations.' +
-							this.bibliographyStatus(),
+							this.bibliographyStatus() +
+							this.siblingStatus('bibliography'),
 						control: { type: 'textarea', key: 'bibliography', placeholder: 'Literature/library.bib', rows: 2 },
 					},
 					{
 						name: 'Papers folder',
-						desc: "Where your paper notes are. Before you publish, In the Open lists any link to a paper that isn't in your bibliography, so a changed key can't quietly turn a citation into plain text." + this.papersStatus(),
+						desc: "Where your paper notes are. Before you publish, In the Open lists any link to a paper that isn't in your bibliography, so a changed key can't quietly turn a citation into plain text." + this.papersStatus() + this.siblingStatus('literatureFolder'),
 						control: { type: 'folder', key: 'literatureFolder', placeholder: 'Literature' },
 					},
 					{
 						name: 'Citation key property',
-						desc: 'The property that holds a paper note’s citation key. A link to a paper note cites its key, whatever the note is called. Paper Trail writes citekey.' + this.keyStatus(),
+						desc: 'The property that holds a paper note’s citation key. A link to a paper note cites its key, whatever the note is called. Paper Trail writes citekey.' + this.keyStatus() + this.siblingStatus('keyProperty'),
 						control: { type: 'text', key: 'keyProperty', placeholder: 'citekey' },
 					},
 					{
 						name: 'Citation style',
-						desc: 'The name of a style Zotero has installed, such as apa or ieee, or the path to a .csl file. Leave it empty for Chicago author-date.' + this.cslStatus(),
+						desc: 'The name of a style Zotero has installed, such as apa or ieee, or the path to a .csl file. Leave it empty for Chicago author-date.' + this.cslStatus() + this.siblingStatus('csl'),
 						control: { type: 'text', key: 'csl', placeholder: 'Chicago author-date' },
 					},
 					{
@@ -160,6 +254,7 @@ export class SettingsTab extends PluginSettingTab {
 					},
 				],
 			},
+			...(copy.length > 0 ? [{ type: 'group' as const, heading: 'Your other citation plugins', items: copy }] : []),
 		];
 	}
 }

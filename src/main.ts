@@ -16,7 +16,9 @@ export default class InTheOpen extends Plugin {
 
 	async onload() {
 		this.settings = loadSettings(await this.loadData());
-		this.addSettingTab(new SettingsTab(this.app, this));
+		const settingsTab = new SettingsTab(this.app, this);
+		this.addSettingTab(settingsTab);
+		this.app.workspace.onLayoutReady(() => void settingsTab.refresh());
 
 		this.addCommand({ id: 'new-post', name: 'New post', callback: () => this.attempt(newPost(this)) });
 
