@@ -5,6 +5,9 @@ breaking is in [Compatibility](docs/compatibility.md).
 
 ## Unreleased
 
+- The list of lost citations before you publish no longer lists a link to a
+  note you haven't written yet, like `[[Situated knowledge]]`, since no
+  citation key has a space in it.
 - Several bibliographies, and CSL JSON. Put each file on a line of its own
   under **Bibliography**, like your own library and a lab's group library,
   and a link to a key in any of them is published as a citation. A CSL JSON
