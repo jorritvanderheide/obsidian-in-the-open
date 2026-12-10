@@ -11,6 +11,9 @@ breaking is in [Compatibility](docs/compatibility.md).
   `.json`, as Zotero exports it, works as well as a `.bib`. Before, a link
   to a paper in a CSL JSON file was published as plain text. The settings tab
   now says when a file is of a kind In the Open can't read keys from.
+- **Choose a citation style** under **Citation style** lists the styles
+  Zotero has installed by the names Zotero shows, like "American
+  Psychological Association 7th edition", and fills in the setting for you.
 
 ## 1.7.1
 

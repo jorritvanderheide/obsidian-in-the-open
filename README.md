@@ -326,6 +326,7 @@ file explorer or on its tab.
 | **Papers folder** | `Literature` | Where your paper notes are. Before you publish, In the Open lists any link to a paper that isn't in your bibliography, so a changed key can't quietly turn a citation into plain text. |
 | **Citation key property** | `citekey` | The property that holds a paper note's citation key. A link to a paper note cites its key, whatever the note is called. Paper Trail writes `citekey`. |
 | **Citation style** | Chicago author-date | The name of a style Zotero has installed, such as `apa` or `ieee`, or the path to a `.csl` file. Leave it empty for Chicago author-date. |
+| **Choose a citation style** | | Pick one of the styles Zotero has installed, by its name, to fill in **Citation style**. |
 
 A setting that has to agree with your vault or your computer says so right
 under it, in the settings: a site that isn't https, a bibliography or style
@@ -416,7 +417,8 @@ ships with, a fingerprint of the file pandoc released.
 - **Template:** `Post.md` in the template folder, when you make a new post.
 - **Bibliography:** The `.bib` or CSL JSON files you set in **Bibliography**.
 - **Citation style:** From Zotero's styles folder (`~/Zotero/styles`), or the
-  `.csl` file you set.
+  `.csl` file you set. When you click **Choose a citation style**, the name
+  of every style in that folder.
 - **Obsidian's settings:** Whether strict line breaks are on, from the vault's
   `app.json`.
 - **The settings tab:** The path and properties of every note, while it's
