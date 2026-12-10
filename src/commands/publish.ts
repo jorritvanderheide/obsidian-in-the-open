@@ -6,7 +6,7 @@ import { homedir } from 'os';
 import { basename, dirname, join } from 'path';
 import { FileSystemAdapter, MarkdownView, Notice, parseYaml, requestUrl, type App, type TFile } from 'obsidian';
 import {
-	bibKeys,
+	bibliographyPaths,
 	BUILT_IN,
 	builtInFolder,
 	ExportError,
@@ -19,8 +19,8 @@ import {
 	prepare,
 	readReferences,
 	pandocFor,
+	referenceKeys,
 	seen,
-	settingPath,
 	stylePath,
 	withFiles,
 	type Missing,
@@ -94,8 +94,9 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	const vault = adapter.getBasePath();
 	const home = homedir();
 
-	const bibliography = settings.bibliography ? settingPath(settings.bibliography, vault, home) : null;
-	if (bibliography && !existsSync(bibliography)) throw new PublishError(missingBibliography(bibliography, 'publish'));
+	const bibliographies = bibliographyPaths(settings.bibliography, vault, home);
+	const absent = bibliographies.find((path) => !existsSync(path));
+	if (absent !== undefined) throw new PublishError(missingBibliography(absent, 'publish'));
 	const csl = settings.csl ? stylePath(settings.csl, home) : null;
 	if (csl && !existsSync(csl)) throw new PublishError(missingStyle(csl));
 
@@ -185,14 +186,14 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 		name: file.basename,
 		papersFolder: settings.literatureFolder,
 		keyProperty: settings.keyProperty,
-		keys: bibliography ? bibKeys(await readFile(bibliography, 'utf8')) : null,
+		keys: bibliographies.length > 0 ? new Set((await Promise.all(bibliographies.map(async (path) => [...referenceKeys(path, await readFile(path, 'utf8'))]))).flat()) : null,
 		noteStyle: csl !== null && noteStyle(await readFile(csl, 'utf8')),
 		post: format,
 		postOf: linkedPost,
 	});
 	const { missing } = prepared;
 	const lost = missing.papers.length + missing.unresolved.length + missing.unpublished.length;
-	if (lost > 0 && !(await confirmMissing(context, missing, lost, bibliography ? basename(bibliography) : 'your bibliography'))) return false;
+	if (lost > 0 && !(await confirmMissing(context, missing, lost, bibliographies.length > 0 ? bibliographies.map((path) => basename(path)).join(' or ') : 'your bibliography'))) return false;
 	if (saysUnshown(sending, prepared.unshown) && !(await confirmUnshown(context, prepared.unshown))) return false;
 
 	const pictures = images(prepared.markdown);
@@ -230,7 +231,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 						seen(
 							{
 								...files,
-								bibliography,
+								bibliographies,
 								csl,
 								resourcePath: [vault, dirname(adapter.getFullPath(file.path))].map((dir) => pandoc.see(dir)).join(pandoc.delimiter),
 								hardLineBreaks: lineBreaks(appConfig),

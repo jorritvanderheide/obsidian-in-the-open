@@ -1,7 +1,8 @@
 import { existsSync } from 'fs';
 import { homedir } from 'os';
+import { basename } from 'path';
 import { FileSystemAdapter, PluginSettingTab, SecretComponent, type App, type SettingDefinitionItem } from 'obsidian';
-import { keyPropertyStatus, papersFolderStatus, settingPath, stylePath } from 'obsidian-citation-core';
+import { bibliographyKind, bibliographyPaths, keyPropertyStatus, papersFolderStatus, stylePath } from 'obsidian-citation-core';
 import { secure } from '../core/micropub';
 import { loadSettings, type Settings } from '../core/settings';
 import type InTheOpen from '../main';
@@ -25,12 +26,20 @@ export class SettingsTab extends PluginSettingTab {
 		this.update();
 	}
 
-	/** A setting that must agree with something outside the plugin says when it does not. */
-	private fileStatus(value: string, stops: string): string {
+	/**
+	 * A setting that must agree with something outside the plugin says when it
+	 * does not: every bibliography that isn't there, or is of a kind no key is
+	 * read from.
+	 */
+	private bibliographyStatus(): string {
 		const adapter = this.app.vault.adapter;
-		if (value === '' || !(adapter instanceof FileSystemAdapter)) return '';
-		const path = settingPath(value, adapter.getBasePath(), homedir());
-		return existsSync(path) ? '' : ` ⚠ There's no file at ${path}, so ${stops} until you fix or clear this.`;
+		if (!(adapter instanceof FileSystemAdapter)) return '';
+		const problems: string[] = [];
+		for (const path of bibliographyPaths(this.plugin.settings.bibliography, adapter.getBasePath(), homedir())) {
+			if (!existsSync(path)) problems.push(` ⚠ There's no file at ${path}, so publishing stops until you fix or remove it.`);
+			else if (bibliographyKind(path) === null) problems.push(` ⚠ In the Open reads .bib and CSL JSON (.json) files, so links to the papers in ${basename(path)} are published as plain text. Export it from Zotero as Better BibTeX or CSL JSON.`);
+		}
+		return problems.join('');
 	}
 
 	private siteStatus(): string {
@@ -114,9 +123,9 @@ export class SettingsTab extends PluginSettingTab {
 					{
 						name: 'Bibliography',
 						desc:
-							'The .bib file Better BibTeX keeps up to date. It can be in your vault, or anywhere else with a path that starts with / or ~. A link to one of its citation keys, like [[marsh2024]], is published as a citation. Leave it empty to publish without citations.' +
-							this.fileStatus(this.plugin.settings.bibliography, 'publishing stops'),
-						control: { type: 'text', key: 'bibliography', placeholder: 'Literature/library.bib' },
+							'The .bib file Better BibTeX keeps up to date, or a CSL JSON file. For more than one, like your own library and a group library, put each on a line of its own. A file can be in your vault, or anywhere else with a path that starts with / or ~. A link to one of their citation keys, like [[marsh2024]], is published as a citation. Leave it empty to publish without citations.' +
+							this.bibliographyStatus(),
+						control: { type: 'textarea', key: 'bibliography', placeholder: 'Literature/library.bib', rows: 2 },
 					},
 					{
 						name: 'Papers folder',

@@ -3,6 +3,15 @@
 What changed in each release of In the Open, newest first. What counts as
 breaking is in [Compatibility](docs/compatibility.md).
 
+## Unreleased
+
+- Several bibliographies, and CSL JSON. Put each file on a line of its own
+  under **Bibliography**, like your own library and a lab's group library,
+  and a link to a key in any of them is published as a citation. A CSL JSON
+  `.json`, as Zotero exports it, works as well as a `.bib`. Before, a link
+  to a paper in a CSL JSON file was published as plain text. The settings tab
+  now says when a file is of a kind In the Open can't read keys from.
+
 ## 1.7.1
 
 - A `%%comment%%` stays out of a post in more kinds of note. A line

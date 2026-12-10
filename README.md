@@ -44,7 +44,9 @@ website. Any site that supports it can take your posts.
    [What it sends](#111-what-it-sends) says where it comes from.
 2. **For citations, export a `.bib` file from Zotero** with
    [Better BibTeX](https://retorque.re/zotero-better-bibtex/)'s auto-export
-   turned on, so it stays up to date as you add papers. Pin your citation
+   turned on, so it stays up to date as you add papers. A CSL JSON file
+   works too, and so do several, like your own library and a group library.
+   Pin your citation
    keys in Better BibTeX as well. A published post cites each work by its key,
    and the key should stay the same after that.
 3. **Have a site that takes Micropub.** Any Micropub site gets your post with
@@ -104,7 +106,7 @@ The health report in Obsidian's plugin directory warns about two things. Both
 are part of how publishing works. *Shell Execution* means running pandoc. In
 the Open starts an installed pandoc directly, without a shell in between, and
 starts nothing else. *Direct Filesystem Access* is for the files the Obsidian
-API can't reach. In the Open uses it to read your bibliography, your citation
+API can't reach. In the Open uses it to read your bibliographies, your citation
 style and the images you publish, wherever you keep them, and to check that
 the files in your settings exist. It also puts pandoc's filters and the note's
 properties in a temporary folder, and keeps the built-in pandoc in your cache
@@ -320,7 +322,7 @@ file explorer or on its tab.
 
 | Setting | Default | |
 | --- | --- | --- |
-| **Bibliography** | `Literature/library.bib` | The `.bib` file Better BibTeX keeps up to date. It can be in your vault, or anywhere else with a path that starts with `/` or `~`. A link to one of its citation keys, like `[[marsh2024]]`, is published as a citation. Leave it empty to publish without citations. |
+| **Bibliography** | `Literature/library.bib` | The `.bib` file Better BibTeX keeps up to date, or a CSL JSON file. For more than one, like your own library and a group library, put each on a line of its own. A file can be in your vault, or anywhere else with a path that starts with `/` or `~`. A link to one of their citation keys, like `[[marsh2024]]`, is published as a citation. Leave it empty to publish without citations. |
 | **Papers folder** | `Literature` | Where your paper notes are. Before you publish, In the Open lists any link to a paper that isn't in your bibliography, so a changed key can't quietly turn a citation into plain text. |
 | **Citation key property** | `citekey` | The property that holds a paper note's citation key. A link to a paper note cites its key, whatever the note is called. Paper Trail writes `citekey`. |
 | **Citation style** | Chicago author-date | The name of a style Zotero has installed, such as `apa` or `ieee`, or the path to a `.csl` file. Leave it empty for Chicago author-date. |
@@ -412,7 +414,7 @@ ships with, a fingerprint of the file pandoc released.
 - **Images:** The images in the note you publish, to upload them, from the
   vault or from wherever on your disk their path points.
 - **Template:** `Post.md` in the template folder, when you make a new post.
-- **Bibliography:** The `.bib` file you set in **Bibliography**.
+- **Bibliography:** The `.bib` or CSL JSON files you set in **Bibliography**.
 - **Citation style:** From Zotero's styles folder (`~/Zotero/styles`), or the
   `.csl` file you set.
 - **Obsidian's settings:** Whether strict line breaks are on, from the vault's
@@ -466,7 +468,7 @@ ships with, a fingerprint of the file pandoc released.
 
 - **Pandoc:** The pandoc you set in **Pandoc**. If none is installed, the
   built-in one, which runs inside Obsidian. In the Open only gives the
-  built-in pandoc your vault, the folders your bibliography and citation
+  built-in pandoc your vault, the folders your bibliographies and citation
   style are in, and its temporary folders. Node, which runs it inside
   Obsidian, doesn't guarantee that a program can't get past those folders,
   for example through a link in your vault to a folder outside it. So don't

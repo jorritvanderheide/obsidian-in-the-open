@@ -21,7 +21,7 @@ your report before anything about it is made public.
 
 In the Open sends the note you publish to the site you set, with your token. It
 reads that note and the images in it, the citation keys and posts of the notes
-it links to, your bibliography, your citation style, whether strict line
+it links to, your bibliographies, your citation style, whether strict line
 breaks are on in your vault's settings, and the folders on your PATH, to find
 pandoc. The first time
 a note is public, it reads which of your notes link to it. It reads the post
