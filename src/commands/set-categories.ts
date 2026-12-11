@@ -1,7 +1,7 @@
 // Set categories: the note's categories, picked from the ones the site has,
 // or a new one, which the site makes when the post is published.
 import type { TFile } from 'obsidian';
-import { postProperties } from 'obsidian-citation-core';
+import { postProperties } from '../core/post';
 import { categoryChoices } from '../core/micropub';
 import { categoriesOf } from '../site';
 import { pickCategories } from '../ui/category-picker';

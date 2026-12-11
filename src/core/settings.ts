@@ -19,7 +19,7 @@ export interface Settings {
 	 * committed vault takes along.
 	 */
 	token: string;
-	/** The pandoc executable: a name found on the PATH, or a full path. The default, `pandoc`, falls back to the built-in one when there's none (the core's `choosePandoc`). */
+	/** The pandoc executable: `pandoc`, found on the PATH, or a full path. */
 	pandocPath: string;
 	/**
 	 * The `.bib` file that decides which wikilinks are citations, kept current
@@ -28,13 +28,12 @@ export interface Settings {
 	 * without citations.
 	 */
 	bibliography: string;
-	/** The folder in the vault that holds one note per paper, for the check before publishing. */
-	literatureFolder: string;
 	/** The frontmatter property holding a paper note's citation key, as Paper Trail writes it. */
 	keyProperty: string;
 	/**
-	 * Citation style: the name of one Zotero has installed (`apa`), or a path to
-	 * a `.csl` file. Empty is pandoc's built-in Chicago author-date.
+	 * Citation style: the name of one Zotero has installed (`apa`), from the
+	 * list in the settings tab, or a path saved before it was a list. Empty is
+	 * pandoc's built-in Chicago author-date.
 	 */
 	csl: string;
 	/** Where the post template, `Post.md`, is kept, and seeded to when it is missing. */
@@ -47,7 +46,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	token: '',
 	pandocPath: 'pandoc',
 	bibliography: 'Literature/library.bib',
-	literatureFolder: 'Literature',
 	keyProperty: 'citekey',
 	csl: '',
 	templateFolder: 'Templates/In the Open',
@@ -59,7 +57,8 @@ function text(value: unknown): string | undefined {
 
 /**
  * Settings from whatever was saved, built fresh from the names known here so a
- * key nothing reads any more is dropped.
+ * key nothing reads any more is dropped: 1.x's `literatureFolder` goes the first
+ * time it saves.
  *
  * Trimmed, because a stray space in a path is a silent miss. A blanked address
  * falls back to its default rather than pointing at nothing, except where
@@ -69,7 +68,7 @@ function text(value: unknown): string | undefined {
  */
 export function loadSettings(data: unknown): Settings {
 	const saved = (data ?? {}) as Record<string, unknown>;
-	const address = (key: 'pandocPath' | 'literatureFolder' | 'keyProperty' | 'templateFolder') => text(saved[key]) || DEFAULT_SETTINGS[key];
+	const address = (key: 'pandocPath' | 'keyProperty' | 'templateFolder') => text(saved[key]) || DEFAULT_SETTINGS[key];
 	const optional = (key: 'site' | 'token' | 'bibliography' | 'csl') => text(saved[key]) ?? DEFAULT_SETTINGS[key];
 
 	return {
@@ -78,7 +77,6 @@ export function loadSettings(data: unknown): Settings {
 		token: optional('token'),
 		pandocPath: address('pandocPath'),
 		bibliography: optional('bibliography'),
-		literatureFolder: address('literatureFolder'),
 		keyProperty: address('keyProperty'),
 		csl: optional('csl'),
 		templateFolder: address('templateFolder'),

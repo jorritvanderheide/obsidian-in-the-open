@@ -3,31 +3,38 @@
 import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { homedir } from 'os';
-import { basename, dirname, join } from 'path';
-import { FileSystemAdapter, MarkdownView, Notice, parseYaml, requestUrl, type App, type TFile } from 'obsidian';
+import path, { basename, dirname, join } from 'path';
+import { FileSystemAdapter, MarkdownView, Notice, parseYaml, type App, type TFile } from 'obsidian';
 import {
-	bibliographyPaths,
-	BUILT_IN,
-	builtInFolder,
+	bibEntries,
+	checkArgs,
 	ExportError,
+	goesIn,
+	isBibFile,
 	lineBreaks,
+	linkPosts,
+	lostCitations,
 	missingBibliography,
 	missingStyle,
+	nearKey,
 	noteStyle,
-	postArgs,
-	postProperties,
-	prepare,
-	readReferences,
+	obsidianVault,
 	pandocFor,
-	referenceKeys,
-	seen,
+	prepare,
+	runCheck,
+	settingPath,
+	splitFrontmatter,
+	stripComments,
 	stylePath,
+	unshown,
+	wikilinks,
 	withFiles,
-	type Missing,
+	type Lost,
 	type Unshown,
-	type Post as Format,
 	type Vault,
 } from 'obsidian-citation-core';
+import postReferences from '../../pandoc/post-references.lua';
+import { postArgs, postMetadata, postProperties, readReferences, unpublished, type Format } from '../core/post';
 import { actionBody, ConflictError, createBody, imageType, images, listed, multipart, onSite, placeholders, postFormat, PublishError, RefusedError, siteHost, unknownCategories, updateBody, withAddresses, withUploads, type Post, type Source } from '../core/micropub';
 import { send } from '../http';
 import { categoriesOf, connect, isDraft, post, sourceOf, upload, type Site } from '../site';
@@ -94,9 +101,11 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	const vault = adapter.getBasePath();
 	const home = homedir();
 
-	const bibliographies = bibliographyPaths(settings.bibliography, vault, home);
-	const absent = bibliographies.find((path) => !existsSync(path));
-	if (absent !== undefined) throw new PublishError(missingBibliography(absent, 'publish'));
+	const bibliography = settings.bibliography ? settingPath(settings.bibliography, vault, home) : null;
+	if (bibliography !== null && !isBibFile(bibliography)) {
+		throw new PublishError(`In the Open reads a .bib file, and ${basename(bibliography)} isn't one, so no link would become a citation. Point Settings → In the Open → Bibliography at Better BibTeX's .bib export.`);
+	}
+	if (bibliography !== null && !existsSync(bibliography)) throw new PublishError(missingBibliography(bibliography, 'publish'));
 	const csl = settings.csl ? stylePath(settings.csl, home) : null;
 	if (csl && !existsSync(csl)) throw new PublishError(missingStyle(csl));
 
@@ -161,20 +170,16 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	// can be a couple of seconds behind what you just typed.
 	const view = app.workspace.getActiveViewOfType(MarkdownView);
 	const text = view?.file === file ? view.editor.getValue() : await app.vault.read(file);
-	const lookup: Vault = {
-		resolve: (linkpath) => {
-			const dest = app.metadataCache.getFirstLinkpathDest(linkpath, file.path);
-			if (!dest) return null;
-			return { path: dest.path, file: adapter.getFullPath(dest.path), frontmatter: app.metadataCache.getFileCache(dest)?.frontmatter };
-		},
-		parseYaml: (yaml) => {
-			try {
-				return parseYaml(yaml) as unknown;
-			} catch {
-				throw new PublishError(`The properties of ${file.basename} can't be read, so it can't be published. Open the note in source mode, where Obsidian shows what's wrong with them.`);
-			}
-		},
-	};
+	// Embedded notes stay out of a post, and are listed below: a note you
+	// embed may be one you never meant for the web. So the vault reads none.
+	const vaultSeen = obsidianVault({ metadataCache: app.metadataCache, adapter }, file.path, (yaml) => {
+		try {
+			return parseYaml(yaml) as unknown;
+		} catch {
+			throw new PublishError(`The properties of ${file.basename} can't be read, so it can't be published. Open the note in source mode, where Obsidian shows what's wrong with them.`);
+		}
+	});
+	const lookup: Vault = { resolve: (linkpath, from) => vaultSeen.resolve(linkpath, from), parseYaml: (yaml) => vaultSeen.parseYaml(yaml) };
 	// Only a post on this site: a note published somewhere else is a note
 	// without a post here.
 	const linkedPost = (linkpath: string) => {
@@ -182,31 +187,56 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 		const url = dest && linkable(statusOf(app.metadataCache.getFileCache(dest)?.frontmatter)) ? postOf(context, dest) : null;
 		return url !== null && onSite(url, settings.site) ? url : null;
 	};
+	const notes = csl !== null && noteStyle(await readFile(csl, 'utf8'));
 	const prepared = prepare(text, lookup, {
-		name: file.basename,
-		papersFolder: settings.literatureFolder,
 		keyProperty: settings.keyProperty,
-		keys: bibliographies.length > 0 ? new Set((await Promise.all(bibliographies.map(async (path) => [...referenceKeys(path, await readFile(path, 'utf8'))]))).flat()) : null,
-		noteStyle: csl !== null && noteStyle(await readFile(csl, 'utf8')),
-		post: format,
-		postOf: linkedPost,
+		metadata: (frontmatter, title) => postMetadata(frontmatter, title, file.basename, notes, format),
 	});
-	const { missing } = prepared;
-	const lost = missing.papers.length + missing.unresolved.length + missing.unpublished.length;
-	if (lost > 0 && !(await confirmMissing(context, missing, lost, bibliographies.length > 0 ? bibliographies.map((path) => basename(path)).join(' or ') : 'your bibliography'))) return false;
-	if (saysUnshown(sending, prepared.unshown) && !(await confirmUnshown(context, prepared.unshown))) return false;
+	// A link to a note with a post here goes to that post.
+	const posted = linkPosts(prepared.markdown, linkedPost);
 
-	const pictures = images(prepared.markdown);
+	const pandoc = await pandocToRun(settings.pandocPath, vault);
+	// Every time, for a pandoc that turns some citations into text.
+	if (pandoc.notice) new Notice(pandoc.notice, 0);
+	let appConfig: unknown = null;
+	try {
+		appConfig = JSON.parse(await adapter.read(`${app.vault.configDir}/app.json`));
+	} catch {
+		// No app.json, or one that does not parse: Obsidian's defaults.
+	}
+	const reading = {
+		bibliography,
+		resourcePath: [vault, dirname(adapter.getFullPath(file.path))].join(path.delimiter),
+		hardLineBreaks: lineBreaks(appConfig),
+	};
+	// The keys, for the filter, read here: in Lua it would open the file by its
+	// bytes, which on Windows can miss one under a user folder like Jörg's.
+	let keys: string[] | undefined;
+	if (bibliography !== null) {
+		try {
+			keys = bibEntries(await readFile(bibliography, 'utf8')).map((entry) => entry.key);
+		} catch {
+			throw new PublishError(`In the Open couldn't read the bibliography at ${bibliography}. Check that the file is there and that you can open it.`);
+		}
+	}
+	const files = { ...prepared, bibliographyKeys: keys };
+	const own = { 'post-references.lua': postReferences };
+
+	// What pandoc turns into words, as the filter itself reports it: citations
+	// about to be lost, and links to notes of your own without a post here.
+	const report = await asPublishError(() => withFiles(files, own, (on) => runCheck(pandoc, checkArgs({ ...on, ...reading, extra: [], output: on.checked }), posted, on.checked)));
+	const words = new Set(report.lost.map((link) => link.target));
+	const lost = bibliography === null ? { papers: [], unresolved: [] } : lostCitations(report, prepared.linkOf);
+	const notPosted = unpublished(wikilinks(prepared.markdown), (linkpath) => words.has(linkpath) && prepared.linkOf(linkpath)?.kind === 'note' && (lookup.resolve(linkpath)?.path.endsWith('.md') ?? false), linkedPost);
+	const count = lost.papers.length + lost.unresolved.length + notPosted.length;
+	if (count > 0 && !(await confirmMissing(context, lost, notPosted, count, report.keys, bibliography === null ? 'your bibliography' : basename(bibliography)))) return false;
+	const shown = unshown(stripComments(splitFrontmatter(text).body), format, (target) => goesIn(lookup, target));
+	if (saysUnshown(sending, shown) && !(await confirmUnshown(context, shown))) return false;
+
+	const pictures = images(posted);
 	const media = target.config.mediaEndpoint;
 	const refusedImages = imageRefusal(pictures, host, media);
 	if (refusedImages !== null) throw new PublishError(refusedImages);
-
-	// Asked for before anything is uploaded, since the built-in pandoc may
-	// have to be downloaded first, which you may not want.
-	const pandoc = await pandocToRun(app, settings.pandocPath, vault);
-	if (pandoc === null) return false;
-	// Once a session, for a pandoc that turns some citations into text.
-	if (pandoc.notice) new Notice(pandoc.notice, 0);
 
 	// Each image is uploaded only once the post is sure to go. Until then a
 	// placeholder stands in for it, which the comparison ignores.
@@ -214,44 +244,18 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	const making = new Notice(`Preparing ${file.basename}…`, 0);
 	let body: Post;
 	try {
-		const markdown = withAddresses(prepared.markdown, stand);
-
-		let appConfig: unknown = null;
-		try {
-			appConfig = JSON.parse(await adapter.read(`${app.vault.configDir}/app.json`));
-		} catch {
-			// No app.json, or one that does not parse: Obsidian's defaults.
-		}
-		const { content, references } = await withFiles(prepared.metadata, async (files) => {
-			const output = join(dirname(files.references), `post${format === 'markdown' ? '.md' : '.html'}`);
-			try {
-				await pandoc.run(
-					postArgs(
-						format,
-						seen(
-							{
-								...files,
-								bibliographies,
-								csl,
-								resourcePath: [vault, dirname(adapter.getFullPath(file.path))].map((dir) => pandoc.see(dir)).join(pandoc.delimiter),
-								hardLineBreaks: lineBreaks(appConfig),
-								output,
-							},
-							(path) => pandoc.see(path),
-						),
-					),
-					markdown,
-				);
-			} catch (error) {
-				// Already a sentence: the core's own kind of failure, said as In the Open's.
-				if (error instanceof ExportError) throw new PublishError(error.message);
-				throw error;
-			}
-			return {
-				content: await readFile(output, 'utf8'),
-				references: format === 'markdown' && existsSync(files.references) ? readReferences(await readFile(files.references, 'utf8')) : null,
-			};
-		});
+		const markdown = withAddresses(posted, stand);
+		const { content, references } = await asPublishError(() =>
+			withFiles(files, own, async (on) => {
+				const output = join(on.folder, `post${format === 'markdown' ? '.md' : '.html'}`);
+				const references = join(on.folder, 'references.json');
+				await pandoc.run(postArgs(format, { ...on, ...reading, postReferences: on['post-references.lua'], csl, references, output }), markdown);
+				return {
+					content: await readFile(output, 'utf8'),
+					references: format === 'markdown' && existsSync(references) ? readReferences(await readFile(references, 'utf8')) : null,
+				};
+			}),
+		);
 
 		const properties = postProperties(app.metadataCache.getFileCache(file)?.frontmatter);
 		const title = typeof prepared.metadata.title === 'string' ? prepared.metadata.title : file.basename;
@@ -596,33 +600,43 @@ function live(name: string, url: string, draft: boolean): void {
 	new Notice(fragment, 15000);
 }
 
-function confirmMissing(context: Context, missing: Missing, count: number, bib: string): Promise<boolean> {
+/** The links that will be words on the site, each lost key with the one it most likely became, and a way to publish anyway. */
+function confirmMissing(context: Context, lost: Lost, notPosted: { words: string; note: string }[], count: number, keys: string[], bib: string): Promise<boolean> {
 	const list = (el: HTMLElement, items: string[]) => {
 		const ul = el.createEl('ul');
-		for (const item of items) ul.createEl('li').createEl('code', { text: item });
+		for (const item of items) {
+			const li = ul.createEl('li');
+			li.createEl('code', { text: item });
+			const near = nearKey(item, keys);
+			if (near !== null) {
+				li.appendText(' (did you mean ');
+				li.createEl('code', { text: near });
+				li.appendText('?)');
+			}
+		}
 	};
 	return confirm(
 		context.app,
 		count === 1 ? 'A link will be plain text on your site' : `${count} links will be plain text on your site`,
 		(el) => {
-			if (missing.unpublished.length > 0) {
+			if (notPosted.length > 0) {
 				el.createEl('p', { text: "These link to notes you haven't published, or only sent as a draft. Your post will show their words, without a link:" });
 				const ul = el.createEl('ul');
-				for (const { words, note } of missing.unpublished) {
+				for (const { words, note } of notPosted) {
 					const li = ul.createEl('li');
 					li.createEl('code', { text: words });
 					if (words !== note) li.appendText(`, which links to ${note}`);
 				}
-				el.createEl('p', { text: "When you publish one of those notes, In the Open offers to update this post, so its link goes there." });
+				el.createEl('p', { text: 'When you publish one of those notes, In the Open offers to update this post, so its link goes there.' });
 			}
-			if (missing.papers.length > 0) {
+			if (lost.papers.length > 0) {
 				el.createEl('p', { text: `These link to papers that ${bib} doesn't have, so they'll show as plain names instead of citations:` });
-				list(el, missing.papers);
-				el.createEl('p', { text: `Usually Better BibTeX changed the key, or its auto-export hasn't run since you added the paper. A paper note without a ${context.settings.keyProperty} property is looked up by its name, so it only cites when it's named for its key.` });
+				list(el, lost.papers);
+				el.createEl('p', { text: "Usually Better BibTeX changed the key, or its auto-export hasn't run since you added the paper." });
 			}
-			if (missing.unresolved.length > 0) {
+			if (lost.unresolved.length > 0) {
 				el.createEl('p', { text: `These don't link to a note, and ${bib} has no key with their name either, so they'll show as plain text:` });
-				list(el, missing.unresolved);
+				list(el, lost.unresolved);
 			}
 		},
 		'Publish anyway',
@@ -647,39 +661,17 @@ function confirmUnshown(context: Context, unshown: Unshown[]): Promise<boolean> 
 	);
 }
 
-/**
- * The pandoc the **Pandoc** setting asks for. Without an installed one, the
- * built-in one, which is asked about and downloaded the first time; null when
- * that's declined.
- */
-async function pandocToRun(app: App, setting: string, vault: string) {
-	let downloading: Notice | null = null;
+/** The pandoc the **Pandoc** setting asks for, or what's wrong, said as In the Open's. */
+function pandocToRun(setting: string, vault: string) {
+	return asPublishError(() => pandocFor(setting, vault, 'Settings → In the Open'));
+}
+
+/** `work`, with a failure the core wrote a sentence for said as In the Open's own. */
+async function asPublishError<T>(work: () => Promise<T>): Promise<T> {
 	try {
-		return await pandocFor(
-			setting,
-			vault,
-			'Settings → In the Open',
-			async () => {
-				const yes = await confirm(
-					app,
-					'Download pandoc?',
-					(el) => {
-						el.createEl('p', { text: "In the Open turns a note into a post with pandoc, and it can't find pandoc installed on this computer." });
-						el.createEl('p', {
-							text: `It can download pandoc ${BUILT_IN.version} for you, once, from pandoc's own release on GitHub (${BUILT_IN.megabytes} MB). It's kept in ${builtInFolder()}, outside your vault, and runs inside Obsidian. To use your own pandoc instead, install it, or set its full path in Settings → In the Open, then publish again.`,
-						});
-					},
-					'Download',
-				);
-				if (yes) downloading = new Notice(`Downloading pandoc ${BUILT_IN.version}…`, 0);
-				return yes;
-			},
-			async (url) => (await requestUrl({ url })).arrayBuffer,
-		);
+		return await work();
 	} catch (error) {
 		if (error instanceof ExportError) throw new PublishError(error.message);
-		throw new PublishError(`Couldn't download pandoc: ${error instanceof Error ? error.message : String(error)}. Try again, or install pandoc.`);
-	} finally {
-		(downloading as Notice | null)?.hide();
+		throw error;
 	}
 }
