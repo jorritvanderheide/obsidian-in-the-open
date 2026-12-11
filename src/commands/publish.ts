@@ -107,7 +107,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	}
 	if (bibliography !== null && !existsSync(bibliography)) throw new PublishError(missingBibliography(bibliography, 'publish'));
 	const csl = settings.csl ? stylePath(settings.csl, home) : null;
-	if (csl && !existsSync(csl)) throw new PublishError(missingStyle(csl));
+	if (csl && !existsSync(csl)) throw new PublishError(missingStyle(csl, 'Settings → In the Open'));
 
 	// Asked for before anything is sent, and kept in the note, so it's asked
 	// once. The metadata cache may not have the new property yet when the post

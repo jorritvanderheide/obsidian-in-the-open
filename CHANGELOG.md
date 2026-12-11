@@ -15,8 +15,8 @@ breaking is in [Compatibility](docs/compatibility.md).
   The built-in pandoc you downloaded before stays in your cache folder until
   you delete it: `~/.cache/obsidian-citation-core` on Linux,
   `~/Library/Caches/obsidian-citation-core` on macOS and
-  `obsidian-citation-core\Cache` in `%LOCALAPPDATA%` on Windows. Take the
-  Floor may still use it.
+  `obsidian-citation-core\Cache` in `%LOCALAPPDATA%` on Windows. Only
+  older versions of Due Credit and Take the Floor still use it.
 - **The Papers folder setting is gone.** A paper note now needs the
   **Citation key property**, `citekey` by default, or a name that is its key.
   Without either, a link to it is published as its words. The property is
