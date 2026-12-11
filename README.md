@@ -330,7 +330,7 @@ file explorer or on its tab.
 | Setting | Default | |
 | --- | --- | --- |
 | **Bibliography** | `Literature/library.bib` | The `.bib` file that Better BibTeX's auto-export keeps up to date. A link to one of its keys, like `[[marsh2024]]`, is published as a citation, and any other link as its words. The file can be in your vault, or outside it with a full path, like `C:\Users\you\Zotero\library.bib`, or one starting with `~`. Leave it empty to publish without citations. |
-| **Citation style** | Chicago author-date (pandoc's own) | The styles Zotero has installed, by the names Zotero shows. To add one, install it in Zotero under Settings → Cite. |
+| **Citation style** | Chicago author-date (pandoc's own) | The styles Zotero has installed, by the names Zotero shows. To add one, install it in Zotero under Settings → Cite. For a `.csl` file Zotero doesn't have, choose **Another .csl file…** and pick it. |
 | **Citation key property** | `citekey` | The property that holds a paper note's citation key. A link to a note with one cites that key, whatever the note is called. When Better BibTeX changes a key, the check before you publish lists the link until the property has the new one. Paper Trail writes `citekey`. |
 
 **Posts**
@@ -430,8 +430,8 @@ that link to a note you just published:
 - **Bibliography:** The `.bib` file you set in **Bibliography**, when you
   publish, and for the settings, to say how many works it holds.
 - **Citation style:** The one you chose from Zotero's styles folder
-  (`~/Zotero/styles`), or a path you typed under **Citation style** before it
-  was a list. For the settings, every style file in that folder, read for its
+  (`~/Zotero/styles`), or the `.csl` file you picked with **Another .csl
+  file…**, or a path you typed under **Citation style** before it was a list. For the settings, every style file in that folder, read for its
   name, for the list under **Citation style**.
 - **Obsidian's settings:** Whether strict line breaks are on, from the vault's
   `app.json`.

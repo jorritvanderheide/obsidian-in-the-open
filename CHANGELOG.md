@@ -3,6 +3,12 @@
 What changed in each release of In the Open, newest first. What counts as
 breaking is in [Compatibility](docs/compatibility.md).
 
+## Unreleased
+
+- **Citation style** ends with **Another .csl file…**, which opens a file
+  dialog. Pick a style Zotero doesn't have, or one in the `styles` folder of a
+  Zotero data folder you moved, which the list couldn't find.
+
 ## 2.0.0
 
 **Changes that need you to do something:**

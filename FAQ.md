@@ -128,7 +128,9 @@ folder, `~/Zotero/styles`. Maybe you removed it in Zotero. Pick another one
 under **Citation style**, or install it again in Zotero (Settings → Cite).
 
 If you moved Zotero's data folder, In the Open doesn't find its styles, and
-the list only has Chicago author-date, pandoc's own style.
+the list only has Chicago author-date, pandoc's own style. Choose **Another
+.csl file…** at the end of the list, and pick the style in the `styles`
+folder of your Zotero data folder.
 
 ## Publishing
 
