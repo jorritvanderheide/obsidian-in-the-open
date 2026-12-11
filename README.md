@@ -431,8 +431,8 @@ that link to a note you just published:
   publish, and for the settings, to say how many works it holds.
 - **Citation style:** The one you chose from Zotero's styles folder
   (`~/Zotero/styles`), or a path you typed under **Citation style** before it
-  was a list. For the settings, the name of every style in that folder, for
-  the list under **Citation style**.
+  was a list. For the settings, every style file in that folder, read for its
+  name, for the list under **Citation style**.
 - **Obsidian's settings:** Whether strict line breaks are on, from the vault's
   `app.json`.
 - **The settings tab:** The properties of every note, to say when no note

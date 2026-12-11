@@ -1,7 +1,7 @@
 // A post for a website, sent over Micropub: the same note the core reads for
 // every plugin, made into a post. What a post takes from the note, its
 // metadata, pandoc's arguments for it, and what comes back.
-import { linkpathOf, readingArgs, type Reading } from 'obsidian-citation-core';
+import { linkpathOf, readingArgs, type LinkKind, type Reading } from 'obsidian-citation-core';
 
 /** A note's properties as a record, or none for what isn't one. */
 const propertiesOf = (frontmatter: unknown): Record<string, unknown> => (frontmatter !== null && typeof frontmatter === 'object' ? (frontmatter as Record<string, unknown>) : {});
@@ -143,4 +143,15 @@ export function unpublished(
 		if (!found.some((link) => link.words === words && link.note === linkpath)) found.push({ words, note: linkpath });
 	}
 	return found;
+}
+
+/**
+ * The post a link goes to, for the core's `linkPosts`: a note's post on this
+ * site (`postOf`), but never a paper's. A paper is cited, whatever else it is,
+ * and a paper note with a post of its own would otherwise go out as a link to
+ * that post, with no citation and no word before publishing. `linkOf` is
+ * `prepare`'s.
+ */
+export function postLinks(linkOf: (linkpath: string) => LinkKind, postOf: (linkpath: string) => string | null): (linkpath: string) => string | null {
+	return (linkpath) => (linkOf(linkpath)?.kind === 'paper' ? null : postOf(linkpath));
 }

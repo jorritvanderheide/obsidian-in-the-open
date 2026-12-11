@@ -31,8 +31,8 @@ In the Open sends the note you publish to the site you set, with your token.
   first time a note is public, it reads which of your notes link to it. It
   reads the post status of the notes you have open, for their title bar. The
   settings tab reads the properties of every note, your bibliography to count
-  its works, and the names of the styles in Zotero's styles folder for its
-  list of citation styles.
+  its works, and every style file in Zotero's styles folder, for the names in
+  its list of citation styles.
 - For each publish, it writes the files pandoc needs to a temporary folder
   and removes them afterwards. Until it hears back about a new post, it keeps
   the note's path and the time in Obsidian's local storage on this device.

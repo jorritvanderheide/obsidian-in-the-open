@@ -34,7 +34,7 @@ import {
 	type Vault,
 } from 'obsidian-citation-core';
 import postReferences from '../../pandoc/post-references.lua';
-import { postArgs, postMetadata, postProperties, readReferences, unpublished, type Format } from '../core/post';
+import { postArgs, postLinks, postMetadata, postProperties, readReferences, unpublished, type Format } from '../core/post';
 import { actionBody, ConflictError, createBody, imageType, images, listed, multipart, onSite, placeholders, postFormat, PublishError, RefusedError, siteHost, unknownCategories, updateBody, withAddresses, withUploads, type Post, type Source } from '../core/micropub';
 import { send } from '../http';
 import { categoriesOf, connect, isDraft, post, sourceOf, upload, type Site } from '../site';
@@ -192,8 +192,8 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 		keyProperty: settings.keyProperty,
 		metadata: (frontmatter, title) => postMetadata(frontmatter, title, file.basename, notes, format),
 	});
-	// A link to a note with a post here goes to that post.
-	const posted = linkPosts(prepared.markdown, linkedPost);
+	// A link to a note with a post here goes to that post, unless it's a paper.
+	const posted = linkPosts(prepared.markdown, postLinks(prepared.linkOf, linkedPost));
 
 	const pandoc = await pandocToRun(settings.pandocPath, vault);
 	// Every time, for a pandoc that turns some citations into text.

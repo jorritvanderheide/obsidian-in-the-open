@@ -5,8 +5,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { readingArgs, wikilinks } from 'obsidian-citation-core';
-import { postArgs, postMetadata, postProperties, readReferences, unpublished } from '../src/core/post';
+import { linkPosts, readingArgs, wikilinks } from 'obsidian-citation-core';
+import { postArgs, postLinks, postMetadata, postProperties, readReferences, unpublished } from '../src/core/post';
 
 describe('a post, in pandoc\'s terms', () => {
 	it('takes only the properties a post has, so the rest of the frontmatter stays in the vault', () => {
@@ -52,6 +52,15 @@ describe('a post, in pandoc\'s terms', () => {
 		]);
 		expect(() => readReferences('{}')).toThrow();
 		expect(() => readReferences('[{"text":"A."}]')).toThrow();
+	});
+});
+
+describe('postLinks', () => {
+	it('links a note with a post to it, and leaves a paper a citation though it has a post too', () => {
+		const posts: Record<string, string> = { 'My idea': 'https://bw20.nl/log/my-idea/', 'Marsh (2024)': 'https://bw20.nl/log/marsh/' };
+		const linkOf = (linkpath: string) => (linkpath === 'Marsh (2024)' ? { kind: 'paper' as const, key: 'marsh2024' } : { kind: 'note' as const });
+		const linked = linkPosts('See [[My idea|this idea]] and [[Marsh (2024)]].', postLinks(linkOf, (linkpath) => posts[linkpath] ?? null));
+		expect(linked).toBe('See [this idea](<https://bw20.nl/log/my-idea/>) and [[Marsh (2024)]].');
 	});
 });
 
