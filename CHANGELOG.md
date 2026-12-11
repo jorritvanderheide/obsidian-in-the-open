@@ -3,7 +3,7 @@
 What changed in each release of In the Open, newest first. What counts as
 breaking is in [Compatibility](docs/compatibility.md).
 
-## Unreleased
+## 2.2.0
 
 - Updating a post uploads only a new or changed image. Before, every image
   was uploaded again on every update, and since Micropub can't take an image
