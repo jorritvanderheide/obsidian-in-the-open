@@ -35,18 +35,15 @@ website. Any site that supports it can take your posts.
 
 ## 1 Installation
 
-1. **Pandoc.** It's the program that turns a note into a post. If you have it
-   installed, In the Open uses yours. It needs pandoc 3.6.4 or later, and it's
-   tested with 3.13. If you
-   don't have it, or can't install programs (say, on a computer your work
-   manages), In the Open offers to download pandoc's own built-in version the
-   first time you publish. That's 17 MB, once.
-   [What it sends](#111-what-it-sends) says where it comes from.
+1. **Install pandoc,** which turns a note into a post, from
+   [pandoc.org/installing](https://pandoc.org/installing.html). In the Open
+   needs pandoc 3.6.4 or later, and it's tested with 3.13. On a computer where
+   you can't install programs, as one your work manages, download pandoc's zip
+   file instead, unpack it anywhere, and set the full path to `pandoc` under
+   Settings → In the Open → **Pandoc**.
 2. **For citations, export a `.bib` file from Zotero** with
    [Better BibTeX](https://retorque.re/zotero-better-bibtex/)'s auto-export
-   turned on, so it stays up to date as you add papers. A CSL JSON file
-   works too, and so do several, like your own library and a group library.
-   Pin your citation
+   turned on, so it stays up to date as you add papers. Pin your citation
    keys in Better BibTeX as well. A published post cites each work by its key,
    and the key should stay the same after that.
 3. **Have a site that takes Micropub.** Any Micropub site gets your post with
@@ -94,9 +91,8 @@ the last part of the post's address.
 In your vault, In the Open changes only what publishing needs. In the note you
 publish, that's the post's address and status, and a summary or categories
 when you add them through In the Open. **New post** also makes a note, and the
-template it starts from. When you have no pandoc installed, In the Open offers
-to download pandoc's built-in version, once, from pandoc's release on GitHub.
-It only does that if you agree. [Section 11](#11-network-and-file-disclosure)
+template it starts from. The only program it starts is the pandoc you
+installed. [Section 11](#11-network-and-file-disclosure)
 lists exactly what it reads, sends and writes.
 
 Your token is kept in Obsidian's keychain. It isn't in the plugin's settings
@@ -104,13 +100,12 @@ file, so it stays behind when you sync or commit your vault.
 
 The health report in Obsidian's plugin directory warns about two things. Both
 are part of how publishing works. *Shell Execution* means running pandoc. In
-the Open starts an installed pandoc directly, without a shell in between, and
-starts nothing else. *Direct Filesystem Access* is for the files the Obsidian
-API can't reach. In the Open uses it to read your bibliographies, your citation
-style and the images you publish, wherever you keep them, and to check that
-the files in your settings exist. It also puts pandoc's filters and the note's
-properties in a temporary folder, and keeps the built-in pandoc in your cache
-folder.
+the Open starts the pandoc you installed directly, without a shell in between,
+and starts nothing else. *Direct Filesystem Access* is for the files the
+Obsidian API can't reach. In the Open uses it to read your bibliography, your
+citation style and the images you publish, wherever you keep them, and to
+check that the files in your settings exist. It also puts pandoc's filters and
+the note's properties in a temporary folder.
 
 Every change is tested. Every release is built in public on GitHub, and you
 can check that the file you installed is the one GitHub built.
@@ -225,7 +220,7 @@ of site in [6.2](#62-what-your-site-gets) differ, the table says so:
 | Properties | Only `summary`, `categories` and `slug` go along. |
 | `![[figure.png\|alt text]]` or `![alt text](figure.png)` | The image, uploaded to your site, with its alt text. An image from the web stays where it is, and your post shows it from there. A width after the alt text, `![[figure.png\|alt text\|300]]`, goes along to a site that takes HTML. A site that takes Markdown shows the image as wide as it shows every image. |
 | An image with `*A raised bed in March.*` on the line right under it | A figure, with "A raised bed in March." as its caption. An image on its own gets no caption: its alt text is for readers who can't see it. |
-| An embedded note, or a part of one, a PDF or a canvas | Left out. |
+| An embedded note, or a part of one, a PDF or a canvas, as `![[Notes]]` or `![](Notes.md)` | Left out, since a note you embed may be one you never meant for the web. |
 | `dataview`, `dataviewjs`, `tasks`, `query` and `base` blocks | Left out. Published, they'd only be their query. |
 | A line of `#tags` | Left out. A tag in a sentence stays as its word. |
 | A link to a note you've published | A link to its post. |
@@ -266,10 +261,28 @@ In the Open reads citations exactly as Due Credit does, through the same code:
 `[@marsh2024, p. 12]`, and the rest. Every form is in Due Credit's
 [Citations](https://github.com/jorritvanderheide/obsidian-due-credit/blob/main/docs/citations.md).
 
-Before it sends anything, In the Open lists every link to a paper whose key
-isn't in your bibliography, since that link would go out as its plain name.
-Due Credit does the same before an export. You can publish anyway, or fix the
-key first.
+A paper note doesn't have to be named after its key. If the note
+`Marsh (2024) The Quiet Archive` has `citekey: marsh2024` in its properties, a
+link to it comes out as (Marsh 2024). When Better BibTeX changes a key, links
+made before still cite the paper as soon as the note's property has the new
+key. To In the Open, a note without the property is one of your own notes.
+If it's named for its key, a link to it still cites the paper.
+
+Before it sends anything, In the Open runs pandoc once to find the links that
+would go out as plain words, and lists them:
+
+- **A link to a paper note whose key isn't in your bibliography.** Usually
+  Better BibTeX changed the key, or its auto-export hasn't run since you added
+  the paper.
+- **A link to no note at all, whose name isn't a key either.** A note you
+  haven't written yet is only listed when its name is one word, like
+  `[[Heidegger]]`, since no key has a space in it.
+- **A link to a note of your own without a post on this site,** or with only
+  a draft there.
+
+When a missing key is close to one in your bibliography, like `marsh2024` next
+to `marsh2024a`, the list says "did you mean marsh2024a?". Due Credit does the
+same before an export. You can publish anyway, or fix the link first.
 
 <br/>
 
@@ -306,38 +319,36 @@ file explorer or on its tab.
 | **Site** | None | Your site's address, such as `https://example.org`. In the Open looks on its home page for where to send posts. |
 | **Token** | None | The token your site gave you. Obsidian keeps it in its keychain, apart from this plugin's settings, so it stays behind when you sync or commit your vault. |
 
+**Pandoc**
+
+| Setting | Default | |
+| --- | --- | --- |
+| **Pandoc** | `pandoc` | In the Open runs the pandoc you installed, from [pandoc.org/installing](https://pandoc.org/installing.html). If you installed it, this can usually stay `pandoc`. If In the Open doesn't find it, give its full path, which also works for pandoc's zip file on a computer where you can't install programs. |
+
+**Citations**
+
+| Setting | Default | |
+| --- | --- | --- |
+| **Bibliography** | `Literature/library.bib` | The `.bib` file that Better BibTeX's auto-export keeps up to date. A link to one of its keys, like `[[marsh2024]]`, is published as a citation, and any other link as its words. The file can be in your vault, or outside it with a full path, like `C:\Users\you\Zotero\library.bib`, or one starting with `~`. Leave it empty to publish without citations. |
+| **Citation style** | Chicago author-date (pandoc's own) | The styles Zotero has installed, by the names Zotero shows. To add one, install it in Zotero under Settings → Cite. |
+| **Citation key property** | `citekey` | The property that holds a paper note's citation key. A link to a note with one cites that key, whatever the note is called. When Better BibTeX changes a key, the check before you publish lists the link until the property has the new one. Paper Trail writes `citekey`. |
+
 **Posts**
 
 | Setting | Default | |
 | --- | --- | --- |
 | **Template folder** | `Templates/In the Open` | Where `Post.md` is, the template **New post** makes a note from. In the Open puts it there the first time, and after that it's yours to edit. |
 
-**Pandoc**
-
-| Setting | Default | |
-| --- | --- | --- |
-| **Pandoc** | `pandoc` | Leave it as `pandoc` to use an installed pandoc, which In the Open finds by itself, or set the full path to one. If there's none, In the Open offers to download pandoc's built-in version, once. |
-
-**Citations**
-
-| Setting | Default | |
-| --- | --- | --- |
-| **Bibliography** | `Literature/library.bib` | The `.bib` file Better BibTeX keeps up to date, or a CSL JSON file. For more than one, like your own library and a group library, put each on a line of its own. A file can be in your vault, or anywhere else with a path that starts with `/` or `~`. A link to one of their citation keys, like `[[marsh2024]]`, is published as a citation. Leave it empty to publish without citations. |
-| **Papers folder** | `Literature` | Where your paper notes are. Before you publish, In the Open lists any link to a paper that isn't in your bibliography, so a changed key can't quietly turn a citation into plain text. |
-| **Citation key property** | `citekey` | The property that holds a paper note's citation key. A link to a paper note cites its key, whatever the note is called. Paper Trail writes `citekey`. |
-| **Citation style** | Chicago author-date | The name of a style Zotero has installed, such as `apa` or `ieee`, or the path to a `.csl` file. Leave it empty for Chicago author-date. |
-| **Choose a citation style** | | Pick one of the styles Zotero has installed, by its name, to fill in **Citation style**. |
-
 A setting that has to agree with your vault or your computer says so right
 under it, in the settings: a site that isn't https, a bibliography or style
-that isn't there, a papers folder with no notes in it, or a citation key
-property no note has.
-
-Paper Trail, Due Credit and Take the Floor ask for some of the same settings.
-When one of them is installed and uses another bibliography, citation style,
-papers folder, citation key property or pandoc, the setting says so, like "Due
-Credit uses ieee." A **Copy from Due Credit** button at the end of the
-settings then takes over its values in one click.
+that isn't there, a bibliography that isn't a `.bib` file, or a citation key
+property no note has. Under **Pandoc**, it says which pandoc it found, like
+"Found pandoc 3.13 at /usr/bin/pandoc.", or what's wrong. Under
+**Bibliography**, it says how many works it found, so you know it's the right
+file. Under **Citation style**, it says when Zotero's styles folder has no
+styles, and the list only has pandoc's own. The settings look again when you
+change one, and when you close them, so they're up to date the next time you
+open them.
 
 <br/>
 
@@ -368,17 +379,15 @@ site as in the file you send your supervisor.
 
 [Take the Floor](https://community.obsidian.md/plugins/take-the-floor) presents a note as slides, with
 your speaker notes on your own screen. It reads a note the same way In the Open does, with the same code.
-Give both plugins the same **Bibliography** and **Citation style**, or click
-**Copy from Take the Floor** in the settings, and a post and a talk cite the
-same way.
+Give both plugins the same **Bibliography** and **Citation style**, and a post
+and a talk cite the same way.
 
 <br/>
 
 ## 11 Network and file disclosure
 
 In the Open runs on your computer. It connects to one site, the one you set
-in **Site**. If you agree, it also downloads the built-in pandoc once, from
-pandoc's release on GitHub.
+in **Site**, and nothing else.
 
 ### 11.1 What it sends
 
@@ -409,11 +418,6 @@ that link to a note you just published:
   live, and a post's page when you give its address, are asked for without
   it.
 
-To GitHub, only if you agree to download the built-in pandoc: one request for
-pandoc's own release file, `pandoc-3.13-wasm.zip`, with nothing of yours in
-it. Before In the Open keeps what comes back, it checks it against the hash it
-ships with, a fingerprint of the file pandoc released.
-
 ### 11.2 What it reads
 
 - **Notes:** The note you publish, and the citation keys, `published-url` and
@@ -423,25 +427,21 @@ ships with, a fingerprint of the file pandoc released.
 - **Images:** The images in the note you publish, to upload them, from the
   vault or from wherever on your disk their path points.
 - **Template:** `Post.md` in the template folder, when you make a new post.
-- **Bibliography:** The `.bib` or CSL JSON files you set in **Bibliography**.
-- **Citation style:** From Zotero's styles folder (`~/Zotero/styles`), or the
-  `.csl` file you set. When you click **Choose a citation style**, the name
-  of every style in that folder.
+- **Bibliography:** The `.bib` file you set in **Bibliography**, when you
+  publish, and for the settings, to say how many works it holds.
+- **Citation style:** The one you chose from Zotero's styles folder
+  (`~/Zotero/styles`), or a path you typed under **Citation style** before it
+  was a list. For the settings, the name of every style in that folder, for
+  the list under **Citation style**.
 - **Obsidian's settings:** Whether strict line breaks are on, from the vault's
   `app.json`.
-- **The settings tab:** The path and properties of every note, while it's
-  open, to say when your **Papers folder** has no notes or no note has your
-  **Citation key property**.
-- **Your other citation plugins' settings:** the `data.json` of Paper Trail,
-  Due Credit and Take the Floor, when they're installed. In the Open reads
-  them when Obsidian starts, after you change one of its settings, and when
-  you click **Copy from …**, to say where they differ from yours and to copy
-  them.
-- **Your PATH:** The folders your computer looks in for programs, to find an
-  installed pandoc.
-- **The built-in pandoc:** `pandoc-3.13.wasm` in your cache folder, when
-  there's no pandoc installed, checked against its hash once a session. A
-  file that doesn't match is deleted, and downloaded again if you agree.
+- **The settings tab:** The properties of every note, to say when no note
+  has your **Citation key property**. The settings read this, the
+  bibliography and the styles when Obsidian starts, half a second after you
+  change a setting, and when you close them.
+- **Your PATH:** Each folder on it, and on a Mac the folders its installers
+  use (`/usr/local/bin`, `/opt/homebrew/bin`, `/Library/TeX/texbin`), to find
+  pandoc.
 
 ### 11.3 What it writes
 
@@ -457,17 +457,10 @@ ships with, a fingerprint of the file pandoc released.
   and there's no file with that name, and the template folder if it isn't
   there yet. If the file is already there, In the Open never overwrites it,
   edited or not.
-- **The built-in pandoc:** When you agree to download it, `pandoc-3.13.wasm`
-  (62 MB) in your user cache folder, outside the vault:
-  `~/.cache/obsidian-citation-core` on Linux (or in `$XDG_CACHE_HOME`),
-  `~/Library/Caches/obsidian-citation-core` on macOS, and
-  `obsidian-citation-core\Cache` in `%LOCALAPPDATA%` on Windows. Due Credit
-  uses the same file. You can delete it. If you do, In the Open offers to
-  download it again the next time it's needed.
-- **Temporary files:** For each publish, pandoc's filters, its template and
-  font, the note's properties and the post pandoc makes go in a temporary
-  folder. With the built-in pandoc, the note's text goes in a second one.
-  Both are removed afterwards.
+- **Temporary files:** For each publish, pandoc's filters and font, the
+  note's properties, the citation keys of the paper notes it links to and of
+  your bibliography, the report of the check before you publish, and the post
+  pandoc makes go in temporary folders. They're removed afterwards.
 
 ### 11.4 What it stores
 
@@ -481,15 +474,12 @@ ships with, a fingerprint of the file pandoc released.
 
 ### 11.5 What it runs
 
-- **Pandoc:** The pandoc you set in **Pandoc**. If none is installed, the
-  built-in one, which runs inside Obsidian. In the Open only gives the
-  built-in pandoc your vault, the folders your bibliographies and citation
-  style are in, and its temporary folders. Node, which runs it inside
-  Obsidian, doesn't guarantee that a program can't get past those folders,
-  for example through a link in your vault to a folder outside it. So don't
-  rely on those folders to keep a file private from it. Before each publish,
-  In the Open asks an installed pandoc its version (`pandoc --version`). An
-  installed pandoc can read and write anything you can.
+- **Pandoc:** The one you set in **Pandoc**, twice for each publish: first a
+  quick run that checks which links would go out as plain words, then the
+  post itself. Before each publish, In the Open asks pandoc its version
+  (`pandoc --version`), and the settings tab does too, to say which pandoc it
+  found: when Obsidian starts, half a second after you change a setting, and
+  when you close the settings. Pandoc can read and write anything you can.
 
 In the Open runs nothing besides pandoc.
 

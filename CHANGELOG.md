@@ -5,23 +5,74 @@ breaking is in [Compatibility](docs/compatibility.md).
 
 ## Unreleased
 
+**Changes that need you to do something:**
+
+- **Install pandoc.** The built-in pandoc, which In the Open downloaded when
+  you had none, is gone. Install pandoc from
+  [pandoc.org](https://pandoc.org/installing.html). On a computer where you
+  can't install programs, download pandoc's zip file, unpack it, and set the
+  full path to `pandoc` under **Pandoc**. Without one, publishing says so.
+  The built-in pandoc you downloaded before stays in your cache folder until
+  you delete it: `~/.cache/obsidian-citation-core` on Linux,
+  `~/Library/Caches/obsidian-citation-core` on macOS and
+  `obsidian-citation-core\Cache` in `%LOCALAPPDATA%` on Windows. Take the
+  Floor may still use it.
+- **The Papers folder setting is gone.** A paper note now needs the
+  **Citation key property**, `citekey` by default, or a name that is its key.
+  Without either, a link to it is published as its words. The property is
+  also what keeps the warning before you publish: when Better BibTeX changes
+  a key, a link to a note with the property is listed as a paper your
+  bibliography doesn't have. A link to a note named for its key but without
+  the property is listed with the notes you haven't published. Paper Trail
+  writes the property for you.
+
+**New:**
+
+- The check before you publish is pandoc's own. Pandoc runs once with In the
+  Open's filter and says which links would go out as plain words, so the
+  list always agrees with the post. It lists papers your bibliography
+  doesn't have, links to no note, and links to notes of your own without a
+  post on this site. A missing key comes with the one it most likely
+  became, as "did you mean marsh2024a?".
 - The list of lost citations before you publish no longer lists a link to a
   note you haven't written yet, like `[[Situated knowledge]]`, since no
   citation key has a space in it.
-- Several bibliographies, and CSL JSON. Put each file on a line of its own
-  under **Bibliography**, like your own library and a lab's group library,
-  and a link to a key in any of them is published as a citation. A CSL JSON
-  `.json`, as Zotero exports it, works as well as a `.bib`. Before, a link
-  to a paper in a CSL JSON file was published as plain text. The settings tab
-  now says when a file is of a kind In the Open can't read keys from.
-- **Choose a citation style** under **Citation style** lists the styles
-  Zotero has installed by the names Zotero shows, like "American
-  Psychological Association 7th edition", and fills in the setting for you.
-- The settings say when Paper Trail, Due Credit or Take the Floor uses
-  another bibliography, citation style, papers folder, citation key property
-  or pandoc, and a **Copy from …** button takes over its values. To do this,
-  In the Open reads their settings when Obsidian starts and after you change
-  one of its own.
+- **Citation style** is a list of the styles Zotero has installed, by the
+  names Zotero shows, like "American Psychological Association 7th
+  edition", with "Chicago author-date (pandoc's own)" first. Before, you
+  typed a style's file name or path. A style you set that way stays in the
+  list.
+- The settings say what they found. **Pandoc** says which pandoc In the Open
+  found, like "Found pandoc 3.13 at /usr/bin/pandoc.", or what's wrong.
+  **Bibliography** says how many works it found in the file. **Citation
+  style** says when Zotero's styles folder has no styles. The settings look
+  again when Obsidian starts, half a second after you change one, and when
+  you close them. The groups are in a new order: your site, pandoc,
+  citations, then posts.
+- A **Bibliography** that isn't a `.bib` file, like a CSL JSON export, stops
+  publishing with a message, and the settings tab says so too. Before, its
+  links were published as plain text without a word. A `.bib` that can't be
+  read stops it with a message too.
+- In the Open reads the keys in your bibliography itself and hands them to
+  its filter. On Windows, a bibliography under a user folder with a letter
+  like ö in its name, as Jörg's, could go unread, and every citation was
+  published as plain text.
+- Pandoc 3.0 and 3.1 are refused with a message, since the check before you
+  publish needs what pandoc 3.1.1 added. An older pandoc from 3.1.1 on is
+  warned about every time you publish and under **Pandoc** in the settings,
+  where it was once a session.
+- On a Mac, pandoc is found where its installers put it, `/usr/local/bin` or
+  `/opt/homebrew/bin`, which an app started from the Dock doesn't see. On
+  Windows, a `~\` path in the settings is your home folder too.
+- A pandoc path pasted with quotes around it, as Windows' "Copy as path"
+  writes it, works under **Pandoc**.
+- A Markdown embed of a file that isn't an image, `![](Notes.md)`, is listed
+  with what your site won't show. It was left out of the post without a
+  word.
+- An image by reference of a note, `![x][r]` with `[r]: Notes.md`, is left
+  out, as `![](Notes.md)` is. A note that starts with an invisible byte order
+  mark, which some Windows editors write, keeps its properties out of the
+  post.
 
 ## 1.7.1
 

@@ -7,18 +7,23 @@ change to what is sent is made there first.
 
 ## Layers
 
-Every decision about a note, its citations and pandoc's command line is in
+The rules every plugin shares are in
 [obsidian-citation-core](https://codeberg.org/BW20/obsidian-citation-core), a
-library In the Open shares with Due Credit and bundles into `main.js`: making
-a note a post (`prepare` with `post`, `postArgs`), which properties go along
-(`postProperties`), links to published notes (`linkPosts`), and the
-reference list apart (`post-references.lua`), and which pandoc runs: an
-installed one, or the built-in one, which it downloads, checks and runs
-(`pandocFor`, `seen`). What is left here is In the Open's own: its settings, Micropub, and wiring the core to Obsidian.
+library In the Open shares with its sibling plugins and bundles into
+`main.js`: how a note is read (`prepare`, `readingArgs`), what cites and the
+check before publishing (`checkArgs`, `runCheck`, `lostCitations`,
+`nearKey`), links to published notes (`linkPosts`), what a post won't show
+as Obsidian does (`unshown`), the bibliography's keys (`bibEntries`), Zotero's
+styles (`installedStyles`, `styleChoices`), and running the pandoc you
+installed (`pandocFor`). What only In the Open decides is in its own
+`src/core/`, pure and tested: what makes a note a post, its settings and
+Micropub. The rest wires the two to Obsidian.
 
 | Path | What it holds |
 | --- | --- |
 | `src/core/settings.ts` | The settings shape, defaults and loading. Pure, with a test named after it. |
+| `src/core/post.ts` | A post in pandoc's terms: the properties it takes (`postProperties`, only `POST_KEYS`), the metadata pandoc gets (`postMetadata`: the title, the language and, as HTML, the reference list's heading), pandoc's arguments for Markdown or HTML (`postArgs`, on the core's `readingArgs`), the references `post-references.lua` writes (`readReferences`), and the links to notes of your own without a post here (`unpublished`). Pure, with a test named after it; some of its tests make posts through a real pandoc. |
+| `pandoc/post-references.lua` | Takes the reference list out of a Markdown post, after citeproc, and writes each entry as JSON, for the references extension. Bundled as text, and written out by the core's `withFiles` as one of In the Open's own files. |
 | `src/core/micropub.ts` | Micropub as In the Open speaks it: finding the endpoint, `q=config` and `q=source`, the requests' bodies, an answer's error, images and their upload, whether an address is on your site, and whether a post goes out as Markdown or HTML. Pure, with a test named after it. |
 | `src/core/status.ts` | Where a note's post stands, from its `published-url` and `post-status`, which posts another post may link to, and when a send makes a note public. Pure, with a test named after it. |
 | `src/core/links.ts` | Which published posts link to a note, to update once it has a post. Pure, with a test named after it. |
@@ -30,11 +35,11 @@ installed one, or the built-in one, which it downloads, checks and runs
 | `src/commands/publish.ts` | Publishing a note, as a draft or not, updating it, withdrawing and restoring it, discarding a draft, and asking which posts that link to a newly public note to update. |
 | `src/commands/new-post.ts` | New post: a note from the template, seeded when it's missing, marked as a post. |
 | `src/commands/set-categories.ts` | Set categories: the site's categories, from `q=category`, or a new one, picked and written to the note. |
-| `src/ui/` | The settings tab, with the token as one of Obsidian's secrets, the dialogs, the category picker (`category-picker.ts`), the style picker (`style-picker.ts`), and a post's status and next step in its title bar (`title-bar.ts`). |
+| `src/ui/` | The settings tab, with the token as one of Obsidian's secrets and what it found about pandoc, the bibliography, Zotero's styles and the key property, the dialogs, the category picker (`category-picker.ts`), and a post's status and next step in its title bar (`title-bar.ts`). |
 | `src/context.ts` | What a command needs from the plugin, and nothing else: the app, the settings, and saving them. |
 | `src/main.ts` | Registers the six commands, the file menu items, and the title bar, which follows the open notes. Sends one note at a time, and after a note's first public send, updates the posts that link to it, one at a time, when you agree. |
 | `styles.css` | The post's status in the title bar. |
-| `src/modules.d.ts` | What esbuild bundles from the core: its filters as text and its font as bytes. |
+| `src/modules.d.ts` | What esbuild bundles: the filters, the core's and `post-references.lua`, as text, and the core's font as bytes. `vitest.config.ts` loads them the same way for the tests. |
 
 **Every decision belongs in the core**, or, for Micropub, in pure code here
 with a test named after it. `commands/` and `ui/` wire it to Obsidian and
@@ -43,7 +48,8 @@ decide nothing.
 ## Publishing, from start to finish
 
 1. **Check the settings.** The site's address has to be an https one
-   (`siteHost`), and every bibliography and the citation style have to exist. The
+   (`siteHost`), the bibliography has to be a `.bib` (`isBibFile`) that
+   exists, and the citation style has to exist. The
    command has to fit where the post stands (`refusal`): a withdrawn post is
    restored before it's updated. One send at a time for each note.
    A note without a summary is asked for one, which goes in the note.
@@ -57,23 +63,31 @@ decide nothing.
    token comes from Obsidian's keychain, and goes only over https, never
    through a redirect.
 3. **Read the note**, from the editor when it's open, and **prepare** it with
-   the core: a link to a note with a post on this site goes to the post.
-4. **Confirm** the links that won't be links: to notes without a post, and to
-   papers the bibliography lacks.
-5. **Check the images:** each needs alt text, and is a PNG or a JPEG.
-6. **Choose pandoc:** the installed one or the built-in one (the core's
-   `pandocFor`), before anything is uploaded, since the built-in one is asked
-   about and downloaded the first time.
-7. **Upload the images** to the media endpoint, and put their addresses in
-   the note.
-8. **Run pandoc** with the core's `postArgs`, every path as that pandoc sees
-   it (`seen`), from a temporary folder, and read the post and, as Markdown,
-   its references.
-9. **Compare, for an update,** with the post as the site has it
+   the core (`prepare`, with `postMetadata`). The vault it's given reads no
+   note, so an embedded note stays out of the post. A link to a note with a
+   post on this site goes to the post (`linkPosts`).
+4. **Find pandoc:** the one the **Pandoc** setting names, asked its version
+   (the core's `pandocFor`). One too old is refused, and an old one's notice
+   is shown on every publish.
+5. **Check the links.** In the Open reads the bibliography's keys
+   (`bibEntries`) and hands them to the filter, and pandoc runs once with the
+   core's `checkArgs` (`runCheck`). The filter's report gives the papers the
+   bibliography lacks and the links to no note (`lostCitations`), and the
+   links to notes without a post here (`unpublished`). They're confirmed, each
+   missing key with the one it most likely became (`nearKey`). On a first
+   send, what the post won't show as Obsidian does is confirmed too
+   (`unshown`, `saysUnshown`).
+6. **Check the images:** each needs alt text, and is a PNG or a JPEG.
+7. **Run pandoc** with `postArgs`, from a temporary folder, with a
+   placeholder for each image, and read the post and, as Markdown, its
+   references.
+8. **Compare, for an update,** with the post as the site has it
    (`differences`): what changed is said, and nothing changed is said too,
    and nothing is sent, unless the note has pictures, which can't be compared.
    For a published post, ask whether the change is one of substance: only then
    does the post say it was updated.
+9. **Upload the images** to the media endpoint, now that the post is sure to
+   go, and put their addresses in place of the placeholders.
 10. **Send it**, as a create or an update, with `post-status` for a draft or
    a draft being published. A site's `409`, for a post changed there since,
    is asked about, and with your yes the update goes again with

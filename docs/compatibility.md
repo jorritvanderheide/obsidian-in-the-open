@@ -75,9 +75,8 @@ and 1.5.0 for a slash.
 
 ## The core
 
-How a note is read, which links cite and how a post is put together are the
-core's doing, so the promises on this page hold for the core version a
-release bundles. A release that moves to a new one reads the core's
+How a note is read and which links cite are the core's doing, so the promises
+on this page hold for the core version a release bundles. A release that moves to a new one reads the core's
 [`CHANGELOG.md`](https://codeberg.org/BW20/obsidian-citation-core/src/branch/main/CHANGELOG.md)
 since the last, checks each change against this page, and writes what users
 notice under `## Unreleased`.
@@ -88,17 +87,13 @@ notice under `## Unreleased`.
   `versions.json` tells an older Obsidian which release it can still install.
   So every release keeps its line there: `npm version` adds it, and the
   release workflow refuses a tag without one.
-- **Desktop only** (`isDesktopOnly`), because publishing runs pandoc, and the
-  built-in one runs through Node's WASI.
+- **Desktop only** (`isDesktopOnly`), because publishing runs the pandoc you
+  installed.
 - **Pandoc:** the README says which version In the Open is tested with, the one
-  CI pins, which is the built-in pandoc's too, and the oldest that works,
-  3.6.4 (the core's `OLDEST_PANDOC`). An older one from 3.0 on still runs,
-  with a notice once a session. Needing a newer pandoc for something that
-  already worked is breaking, and so is refusing a pandoc that runs today. An installed pandoc on the PATH,
-  or the one the setting names, keeps coming first: running the built-in one
-  instead, when one is installed, is breaking. So is moving the built-in
-  pandoc's file, `pandoc-3.13.wasm` in the cache folder Due Credit shares,
-  since it would be downloaded again.
+  CI pins, and the oldest that works, 3.6.4 (the core's `OLDEST_PANDOC`). An
+  older one from 3.1.1 on still runs, with a notice on every publish. Needing
+  a newer pandoc for something that already worked is breaking, and so is
+  refusing a pandoc that runs today.
 
 ## Not covered
 

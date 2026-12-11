@@ -8,7 +8,7 @@ which npm takes from its GitHub mirror, at the commit `package.json` pins, so
 a checkout of this repository builds on its own:
 
 ```sh
-nix develop     # or any Node.js 20+
+nix develop     # or any Node.js 20+, and pandoc for the post tests
 npm install
 npm run dev     # rebuild on change
 ```
@@ -63,12 +63,21 @@ cover the network: `http.test.ts` runs `src/http.ts` against a real server on
 this computer, and `site.test.ts` runs `src/site.ts` with that mocked. The
 core's tests, the filters through a real pandoc among them, are in the core.
 
+`post.test.ts` also makes posts through a real pandoc, with the core's filters
+and `pandoc/post-references.lua`, and skips those tests when there's no
+pandoc on the PATH. `nix develop` and `nix flake check` give it pandoc 3.13,
+the build the core's tests pin, since citeproc's output differs from one
+pandoc to the next. `vitest.config.ts` loads the filters and the font as
+esbuild does for `main.js`.
+
 ### Moving to a newer pandoc
 
-The core's tests expect pandoc 3.13, the built-in pandoc's version, which the
-core's flake pins twice: pandoc's static build, and its WebAssembly build. To
-move to a newer one, do it in the core, as its README says, and update "tested
-with pandoc" in the README here.
+The core's tests expect pandoc 3.13 (`TESTED_PANDOC` in its
+`src/core/installed.ts`), which the core's flake pins as pandoc's static
+build. To move to a newer one, do it in the core, as its README says. Then
+move the pandoc in `flake.nix` here to the same version, with the hashes
+`nix flake check` gives, update the expected output in `post.test.ts` where
+citeproc changed it, and update "tested with pandoc" in the README.
 
 ## Releasing
 

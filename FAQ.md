@@ -5,6 +5,7 @@ Can't find your answer here? Please
 
 - [Connecting to your site](#connecting-to-your-site)
 - [Pandoc](#pandoc)
+- [Citations](#citations)
 - [Publishing](#publishing)
 - [Other](#other)
 
@@ -53,51 +54,81 @@ documentation says how to turn it on.
 
 ## Pandoc
 
-### "Download pandoc?"
+### "Couldn't find pandoc. If you installed it, set the full path to it in Settings → In the Open. …"
 
-In the Open can't find pandoc installed, so it offers to download pandoc's
-own built-in version. That's 17 MB from pandoc's release on GitHub, once. It's
-kept outside your vault, and Due Credit uses the same copy.
+In the Open runs the pandoc you installed, and it didn't find one on your
+PATH, or on a Mac in the folders its installers use. Obsidian doesn't always
+see the same PATH as your terminal, so it can miss a pandoc that's there. To
+find yours, run `which pandoc` (macOS, Linux) or `where pandoc` (Windows) in a
+terminal, and set Settings → In the Open → **Pandoc** to the path it shows.
 
-Is pandoc installed, but not found? Obsidian may not see the same PATH as your
-terminal, the list of folders it looks in for programs. Set **Pandoc** in the
-settings to pandoc's full path instead. To find that path, run `which pandoc`
-(macOS, Linux) or `where pandoc` (Windows) in a terminal.
+If that finds nothing, install pandoc from
+[pandoc.org](https://pandoc.org/installing.html), and restart Obsidian. On a
+computer where you can't install programs, download pandoc's zip file, unpack
+it anywhere, and set **Pandoc** to the full path of the `pandoc` program
+inside it. The settings say under **Pandoc** which pandoc they found.
 
 ### "Couldn't find pandoc at "…". Check the path in Settings → In the Open, or set it back to "pandoc"."
 
-**Pandoc** in the settings names a pandoc that isn't there. Fix the path, or
-set it back to `pandoc`. Then In the Open finds an installed pandoc by itself,
-or offers its built-in one.
+The path in **Pandoc** doesn't lead to a pandoc. Fix the path, or set it back
+to `pandoc`, and In the Open uses the pandoc on your PATH.
+
+### "Couldn't run pandoc at "…". Check the path in Settings → In the Open: it should be the pandoc program, not the folder it's in."
+
+Something is there at the path in **Pandoc**, but it isn't a program In the
+Open can start. Usually it's a folder. After you unpack pandoc's zip file,
+for example, it's easy to set the path to the folder you unpacked, like
+`pandoc-3.13`, where it should be the program inside it. That's
+`bin/pandoc` in that folder on macOS and Linux, and `pandoc.exe` on Windows.
+The code in brackets at the end of the message, like `EACCES`, is what your
+computer said.
 
 ### "Your pandoc is version …, and it needs to be 3.6.4 or later. Update pandoc, or set the full path to a newer one in Settings → In the Open."
 
-The pandoc In the Open found is older than 3.0, and can't read the links in
+The pandoc In the Open found is older than 3.1.1, and can't read the links in
 your note at all. Update it from [pandoc's website](https://pandoc.org/installing.html).
 If you have a newer pandoc somewhere else, set its full path in **Pandoc**.
 
 ### "Your pandoc is version …, which turns some citations into plain text. Update it to 3.6.4 or later."
 
-Pandoc 3.0 to 3.6.3 runs, but leaves some citations as plain text without
+Pandoc 3.1.1 to 3.6.3 runs, but leaves some citations as plain text without
 saying so. A citation key with a colon, like `[[smith:2017]]`, stays text, and
 so does a link to a heading. Sometimes every citation stays as written.
-In the Open says this once a session and publishes anyway.
+In the Open says this every time you publish, and under **Pandoc** in the
+settings, and publishes anyway.
 Ubuntu 24.04 and Debian 13 install a pandoc in this range. Update it from
 [pandoc's website](https://pandoc.org/installing.html), or set the full path
 to a newer one in **Pandoc**.
 
-### "Couldn't download pandoc: …"
+## Citations
 
-The download from GitHub failed, or the built-in pandoc couldn't be saved in
-your cache folder. The rest of the message says which. Try again later, or
-install pandoc from [pandoc.org](https://pandoc.org/installing.html).
+### "There's no bibliography at …"
 
-### "The pandoc download didn't match the version this plugin was tested with, so it wasn't used. Try again later, or install pandoc yourself."
+Settings → In the Open → **Bibliography** points at a file that isn't there.
+Point it at the `.bib` file Better BibTeX exports, or clear it to publish
+without citations.
 
-In the Open checks every download against a fingerprint of the file it was
-tested with, called a hash. This one didn't match, so it wasn't kept or run.
-Try again later, and if it keeps happening, install pandoc from
-[pandoc.org](https://pandoc.org/installing.html).
+### "In the Open reads a .bib file, and … isn't one, so no link would become a citation. …"
+
+Settings → In the Open → **Bibliography** points at a file of another kind,
+like a CSL JSON export. In the Open reads citation keys from a `.bib` only.
+In Zotero, choose File → Export Library…, pick the format Better BibTeX, tick
+Keep updated, and point **Bibliography** at the `.bib` file it saves.
+
+### "In the Open couldn't read the bibliography at …. Check that the file is there and that you can open it."
+
+The bibliography is there, but In the Open couldn't open it. Usually another
+program has it locked, or your user account isn't allowed to read it. Check
+that you can open the file in a text editor, then publish again.
+
+### "There's no citation style at …"
+
+The style chosen under **Citation style** is no longer in Zotero's styles
+folder, `~/Zotero/styles`. Maybe you removed it in Zotero. Pick another one
+under **Citation style**, or install it again in Zotero (Settings → Cite).
+
+If you moved Zotero's data folder, In the Open doesn't find its styles, and
+the list only has Chicago author-date, pandoc's own style.
 
 ## Publishing
 
@@ -149,8 +180,8 @@ withdraw it.
 
 ### "A link will be plain text on your site"
 
-Before it sends, In the Open lists the links that will go out as plain words.
-A link to a note you haven't published, or only sent as a draft, shows the
+Before it sends, In the Open runs pandoc once to find the links that will go
+out as plain words, and lists them. A link to a note you haven't published, or only sent as a draft, shows the
 same words it shows in Obsidian: `[[Raised beds|my post on beds]]` becomes
 "my post on beds", and `[[Raised beds]]` becomes "Raised beds". A draft's
 address is only for the people you give it to, so a post never links to one.
@@ -160,9 +191,14 @@ link goes to the new post.
 The same list has links to papers your bibliography doesn't have, and links
 to no note at all. Those go out as their names instead of citations. For a
 paper, usually Better BibTeX changed the key, or its auto-export hasn't run
-since you added the paper. A paper note without a citation key property is
-looked up by its name, so it only cites when it's named for its key. You can
-publish anyway, or cancel and fix the link first.
+since you added the paper. When a key in your bibliography is close to the
+missing one, the list says which, as "(did you mean marsh2024a?)".
+
+A paper note is known by its citation key property, `citekey` by default.
+Without it, a paper note is one of your own notes to In the Open. It still
+cites when it's named for its key, but when Better BibTeX changes that key,
+the list shows it with the notes you haven't published. You can publish
+anyway, or cancel and fix the link first.
 
 ### "Your site won't show everything as Obsidian does"
 
@@ -226,10 +262,19 @@ site keeps track of this. One that doesn't is simply updated.
 
 ## Other
 
+### A message says "This is a bug. Please open an issue"
+
+In the Open ran into something it should never meet: a report from the check
+before you publish that it can't read, or a reference list from pandoc in a
+shape it doesn't know. It isn't something a setting can fix. Please
+[open an issue](https://github.com/jorritvanderheide/obsidian-in-the-open/issues/new/choose)
+with the whole message, what you were doing, and your In the Open, Obsidian
+and pandoc versions.
+
 ### Does it work on mobile?
 
-No. In the Open runs pandoc, installed or built-in, and both need parts of
-Obsidian that only the desktop app has.
+No. In the Open runs the pandoc you installed, and only Obsidian's desktop app
+can run a program.
 
 ### Why don't the commands have hotkeys?
 
