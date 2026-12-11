@@ -27,6 +27,7 @@ Micropub. The rest wires the two to Obsidian.
 | `src/core/micropub.ts` | Micropub as In the Open speaks it: finding the endpoint, `q=config` and `q=source`, the requests' bodies, an answer's error, images and their upload, whether an address is on your site, and whether a post goes out as Markdown or HTML. Pure, with a test named after it. |
 | `src/core/status.ts` | Where a note's post stands, from its `published-url` and `post-status`, which posts another post may link to, and when a send makes a note public. Pure, with a test named after it. |
 | `src/core/links.ts` | Which published posts link to a note, to update once it has a post. Pure, with a test named after it. |
+| `src/core/uploads.ts` | The images uploaded, for each site, by a fingerprint of their content, so an image the site has already isn't uploaded again. Pure, with a test named after it. |
 | `src/core/sending.ts` | The new posts sent without hearing back, by their note's path, until the note has the post's address. Pure, with a test named after it. |
 | `src/core/steps.ts` | What publishing does next: whether a send may go, whether to compare and what to do when nothing changed, whether to ask what kind of update it is, the status the request sets, whether to say what the post won't show as Obsidian does, and the notices and questions those lead to. Pure, with a test named after it. |
 | `src/core/template.ts` | The post template the plugin ships, and filling in its title. Pure, with a test named after it. |

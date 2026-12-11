@@ -35,7 +35,9 @@ In the Open sends the note you publish to the site you set, with your token.
   its list of citation styles.
 - For each publish, it writes the files pandoc needs to a temporary folder
   and removes them afterwards. Until it hears back about a new post, it keeps
-  the note's path and the time in Obsidian's local storage on this device.
+  the note's path and the time in Obsidian's local storage on this device,
+  and so it uploads each image once, the address your site gave each image,
+  by a fingerprint of its content.
 - Into the note you publish it writes only the post's address and status, a
   summary you type in, and categories you set. **New post** also makes a
   note, and the template it starts from, in a template folder it makes if

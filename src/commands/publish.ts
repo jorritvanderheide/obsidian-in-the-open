@@ -1,5 +1,6 @@
 // Publish a note: read it, make it a post, send it to the site, and keep the
 // post's address in the note.
+import { createHash } from 'crypto';
 import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { homedir } from 'os';
@@ -42,6 +43,7 @@ import { choose, confirm } from '../ui/confirm';
 import { ask } from '../ui/prompt';
 import { linkingPosts } from '../core/links';
 import { forgotten, moved, readSending, sent, type Sending } from '../core/sending';
+import { readUploads, uploadedTo, withoutUpload, withUpload, type Uploads } from '../core/uploads';
 import { asksWhatKind, changes, draftOnSite, draftRefusal, imageRefusal, saysUnshown, sentStatus, UNSHOWN, unshownList, updatedNotice, updateSummary, whenUnchanged, type Send } from '../core/steps';
 import { goesPublic, linkable, POST_PROPERTY, refusal, STATUS_PROPERTY, statusOf, type PostStatus } from '../core/status';
 import type { Context } from '../context';
@@ -238,13 +240,19 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	const refusedImages = imageRefusal(pictures, host, media);
 	if (refusedImages !== null) throw new PublishError(refusedImages);
 
-	// Each image is uploaded only once the post is sure to go. Until then a
-	// placeholder stands in for it, which the comparison ignores.
-	const stand = placeholders(pictures);
+	// An image the site has already, uploaded from this device before, goes in
+	// by its address, found by a fingerprint of its content, as long as the site
+	// still serves it. Each other image is uploaded only once the post is sure
+	// to go. Until then a placeholder stands in for it, which the comparison
+	// ignores.
+	const fingerprints = new Map<string, string>();
+	for (const { path } of pictures) if (!fingerprints.has(path)) fingerprints.set(path, fingerprint(await readFile(path)));
+	const upAlready = await siteHas(app, settings.site, fingerprints);
+	const stand = new Map([...placeholders(pictures)].filter(([path]) => !upAlready.has(path)));
 	const making = new Notice(`Preparing ${file.basename}…`, 0);
 	let body: Post;
 	try {
-		const markdown = withAddresses(posted, stand);
+		const markdown = withAddresses(posted, new Map([...upAlready, ...stand]));
 		const { content, references } = await asPublishError(() =>
 			withFiles(files, own, async (on) => {
 				const output = join(on.folder, `post${format === 'markdown' ? '.md' : '.html'}`);
@@ -273,7 +281,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	}
 
 	const changed = changes(sending, body, online);
-	const unchanged = whenUnchanged(changed, pictures.length);
+	const unchanged = whenUnchanged(changed, stand.size);
 	if (unchanged !== 'send') {
 		if (unchanged === 'up to date') {
 			new Notice(`${file.basename} is up to date. Your site already has it just as it is in the note.`, 10000);
@@ -284,7 +292,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 			`${file.basename} hasn't changed`,
 			(el) =>
 				el.createEl('p', {
-					text: "As far as In the Open can tell, your site already has it just as it is in the note. It can't see whether a picture changed, so if you changed one, send it anyway.",
+					text: `As far as In the Open can tell, your site already has it just as it is in the note. ${stand.size === 1 ? "One of its pictures wasn't" : "Some of its pictures weren't"} sent from this computer, so it can't tell whether ${stand.size === 1 ? 'it' : 'they'} changed. If you changed one, send it anyway.`,
 				}),
 			'Send anyway',
 		);
@@ -313,7 +321,10 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 			const uploaded = new Map<string, string>();
 			for (const path of stand.keys()) {
 				const data = await readFile(path);
-				uploaded.set(path, await upload(target, media ?? '', (boundary) => multipart(basename(path), imageType(path) ?? '', data, boundary)));
+				const address = await upload(target, media ?? '', (boundary) => multipart(basename(path), imageType(path) ?? '', data, boundary));
+				uploaded.set(path, address);
+				// Remembered at once, so an image that went up isn't sent again, even if the post fails.
+				keepUploads(app, withUpload(uploadsOf(app), settings.site, fingerprints.get(path) ?? fingerprint(data), address));
 			}
 			return uploaded;
 		});
@@ -511,6 +522,39 @@ async function relink(context: Context, file: TFile, host: string): Promise<void
 	await record(context, file, draft ? 'draft' : 'published', url);
 	forget(app, file.path);
 	new Notice(`${file.basename} knows its post again, at ${url}. Publish it again to update the post with what's in the note.`, 10000);
+}
+
+/** Where the images uploaded are kept: this vault's local storage, on this device. */
+const UPLOADS = 'in-the-open-uploads';
+
+function uploadsOf(app: App): Uploads {
+	return readUploads(app.loadLocalStorage(UPLOADS));
+}
+
+function keepUploads(app: App, uploads: Uploads): void {
+	app.saveLocalStorage(UPLOADS, Object.keys(uploads).length > 0 ? uploads : null);
+}
+
+/** A fingerprint of a file's content: two files alike have the same one. */
+function fingerprint(data: Uint8Array): string {
+	return createHash('sha256').update(data).digest('hex');
+}
+
+/**
+ * The address on the site of each image it has already, by the image's path:
+ * one uploaded from this device, whose address still answers. One that
+ * doesn't, perhaps removed by hand, is forgotten, so it's uploaded again.
+ */
+async function siteHas(app: App, site: string, fingerprints: Map<string, string>): Promise<Map<string, string>> {
+	const known = new Map<string, string>();
+	for (const [path, print] of fingerprints) {
+		const address = uploadedTo(uploadsOf(app), site, print);
+		if (address === null) continue;
+		const answer = await send(address).catch(() => null);
+		if (answer?.status === 200) known.set(path, address);
+		else keepUploads(app, withoutUpload(uploadsOf(app), site, print));
+	}
+	return known;
 }
 
 /** Where the new posts sent without hearing back are kept: this vault's local storage, on this device. */

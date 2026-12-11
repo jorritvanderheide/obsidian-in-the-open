@@ -79,8 +79,9 @@ export function changes(send: Send, body: Post, online: Source | null): string[]
 
 /**
  * What to do about an update that changes nothing the site can show: stop, and
- * say so; ask, since a picture may have changed and that can't be seen; or
- * send, because something changed, or nothing was compared.
+ * say so; ask, since one of `pictures`, the images not sent from this device,
+ * may have changed and that can't be seen; or send, because something
+ * changed, or nothing was compared.
  */
 export function whenUnchanged(changed: string[] | null, pictures: number): 'up to date' | 'ask' | 'send' {
 	if (changed === null || changed.length > 0) return 'send';

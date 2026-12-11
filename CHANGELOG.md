@@ -3,6 +3,15 @@
 What changed in each release of In the Open, newest first. What counts as
 breaking is in [Compatibility](docs/compatibility.md).
 
+## Unreleased
+
+- Updating a post uploads only a new or changed image. Before, every image
+  was uploaded again on every update, and since Micropub can't take an image
+  back, each update left another copy of each image on your site. In the
+  Open remembers, on this computer, the address each image got, by a
+  fingerprint of its content, and uses it again while your site still
+  serves it.
+
 ## 2.1.0
 
 - **Citation style** ends with **Another .csl file…**, which opens a file

@@ -178,9 +178,10 @@ If you want to work on the plugin, or make your site take its posts:
   In the Open waits and tells you when it's up, or that it isn't yet.
 - **Withdraw, and bring back** - Take a post off your site's lists without
   breaking the links to it, say why, and restore it later.
-- **Images included** - PNG and JPEG images in the note are uploaded with it.
-  Each one needs alt text, so a reader who can't see the image still knows
-  what it shows.
+- **Images included** - PNG and JPEG images in the note are uploaded with it,
+  each only once: updating the post uploads only a new or changed image. Each
+  one needs alt text, so a reader who can't see the image still knows what it
+  shows.
 - **Works with any Micropub site** - A site that knows nothing of citations
   still gets a finished post, as HTML, with its reference list.
 
@@ -400,9 +401,11 @@ that link to a note you just published:
 - **References:** Every work the note cites, from your bibliography. A site
   with the references extension gets them on their own. Any other site gets
   them as the reference list at the end of the post.
-- **Images:** The images in the note, uploaded before the post is sent. If
-  sending the post fails after that, they stay on your site, and the next
-  publish uploads them again: Micropub has no way to take an image back.
+- **Images:** The images in the note, uploaded before the post is sent, and
+  each only once. An image your site has already, sent from this computer
+  before, goes in by its address, so updating a post uploads only a new or
+  changed image. Micropub has no way to take an image back, so each upload
+  stays on your site.
 - **Whether it's a draft:** A draft is sent with `post-status` set to
   `draft`, and publishing it sends `published`.
 - **Why it's withdrawn:** What you type when you withdraw a post, if anything.
@@ -471,6 +474,11 @@ that link to a note you just published:
   device. It's removed once the note has the post's address. If it's still
   there at the next publish, In the Open asks whether the post is on your
   site already.
+- **Images it uploaded:** For each image, the address your site gave it, by a
+  fingerprint of the image's content (a SHA-256 hash) and the site, in
+  Obsidian's local storage for this vault, on this device. Before using an
+  address again, In the Open asks your site for it, and forgets one that no
+  longer answers.
 - **Your token:** In Obsidian's keychain, never in `data.json`.
 
 ### 11.5 What it runs
