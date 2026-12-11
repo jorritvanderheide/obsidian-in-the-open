@@ -346,7 +346,7 @@ property no note has. Under **Pandoc**, it says which pandoc it found, like
 "Found pandoc 3.13 at /usr/bin/pandoc.", or what's wrong. Under
 **Bibliography**, it says how many works it found, so you know it's the right
 file. Under **Citation style**, it says when Zotero's styles folder has no
-styles, and the list only has pandoc's own. The settings look again when you
+styles, and that **Another .csl file…** picks one from elsewhere. The settings look again when you
 change one, and when you close them, so they're up to date the next time you
 open them.
 
@@ -431,8 +431,9 @@ that link to a note you just published:
   publish, and for the settings, to say how many works it holds.
 - **Citation style:** The one you chose from Zotero's styles folder
   (`~/Zotero/styles`), or the `.csl` file you picked with **Another .csl
-  file…**, or a path you typed under **Citation style** before it was a list. For the settings, every style file in that folder, read for its
-  name, for the list under **Citation style**.
+  file…**, or a path you typed under **Citation style** before it was a list.
+  For the settings, every style file in that folder, read for its name, for
+  the list under **Citation style**.
 - **Obsidian's settings:** Whether strict line breaks are on, from the vault's
   `app.json`.
 - **The settings tab:** The properties of every note, to say when no note

@@ -15,3 +15,10 @@ describe('loadSettings', () => {
 		expect(loadSettings({ site: 3, bibliography: false })).toEqual(DEFAULT_SETTINGS);
 	});
 });
+
+describe('the style list\'s Another .csl file…', () => {
+	it('never loads as a style, which would leave nothing to pick again', () => {
+		expect(loadSettings({ csl: '<another .csl file>' }).csl).toBe('');
+		expect(loadSettings({ csl: '/home/a/styles/journal.csl' }).csl).toBe('/home/a/styles/journal.csl');
+	});
+});

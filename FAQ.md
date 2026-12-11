@@ -125,11 +125,13 @@ that you can open the file in a text editor, then publish again.
 
 The style chosen under **Citation style** is no longer in Zotero's styles
 folder, `~/Zotero/styles`. Maybe you removed it in Zotero. Pick another one
-under **Citation style**, or install it again in Zotero (Settings → Cite).
+under **Citation style**, or install it again in Zotero (Settings → Cite). If
+you picked the file with **Another .csl file…**, it was moved or deleted: pick
+it again where it is now.
 
 If you moved Zotero's data folder, In the Open doesn't find its styles, and
-the list only has Chicago author-date, pandoc's own style. Choose **Another
-.csl file…** at the end of the list, and pick the style in the `styles`
+the list has only Chicago author-date, pandoc's own style, and **Another .csl
+file…**. Choose that, at the end of the list, and pick the style in the `styles`
 folder of your Zotero data folder.
 
 ## Publishing

@@ -2,6 +2,8 @@
 // is, which bibliography and which style. How a note becomes a post is the
 // product and stays in code.
 
+import { ANOTHER_STYLE } from 'obsidian-citation-core';
+
 /**
  * Stamped on every save, and bumped when a saved key is renamed or its meaning
  * changes. Here from the start because it is the one thing that cannot be added
@@ -78,7 +80,8 @@ export function loadSettings(data: unknown): Settings {
 		pandocPath: address('pandocPath'),
 		bibliography: optional('bibliography'),
 		keyProperty: address('keyProperty'),
-		csl: optional('csl'),
+		// The list's Another .csl file… is a question, never a style.
+		csl: optional('csl') === ANOTHER_STYLE ? DEFAULT_SETTINGS.csl : optional('csl'),
 		templateFolder: address('templateFolder'),
 	};
 }
