@@ -33,19 +33,25 @@
               hash = "sha256-IeHUugm9CzNFkNIEWA/U9mKbIb5KtqMrJsyYmC6eDGg=";
             };
           }
-          .${system} or (throw "The pinned pandoc is pandoc's Linux build; ${system} has none here.");
-        pandoc = pkgs.stdenvNoCC.mkDerivation {
-          pname = "pandoc";
-          version = "3.13";
-          src = pkgs.fetchurl {
-            url = "https://github.com/jgm/pandoc/releases/download/3.13/pandoc-3.13-linux-${native.arch}.tar.gz";
-            inherit (native) hash;
-          };
-          installPhase = ''
-            mkdir -p $out/bin
-            cp bin/pandoc $out/bin/
-          '';
-        };
+          .${system} or null;
+        # On a Mac, nixpkgs' pandoc, so nix develop works there. It may be
+        # older than the pin, and a few citeproc expectations can then differ.
+        pandoc =
+          if native == null then
+            pkgs.pandoc
+          else
+            pkgs.stdenvNoCC.mkDerivation {
+              pname = "pandoc";
+              version = "3.13";
+              src = pkgs.fetchurl {
+                url = "https://github.com/jgm/pandoc/releases/download/3.13/pandoc-3.13-linux-${native.arch}.tar.gz";
+                inherit (native) hash;
+              };
+              installPhase = ''
+                mkdir -p $out/bin
+                cp bin/pandoc $out/bin/
+              '';
+            };
       in
       {
         packages.default = pkgs.buildNpmPackage {
