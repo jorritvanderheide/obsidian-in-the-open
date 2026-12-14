@@ -170,9 +170,10 @@ the note's `published-url` property before you publish it again.
 
 The post was published, but writing its address into the note failed, for
 example because the note was moved or its properties have a mistake in them.
-Fix a mistake in the properties first, in source mode, where Obsidian shows what's wrong.
-Then put the address from the message in the note's `published-url` property
-before you publish it again. Otherwise, publishing makes a second post.
+Fix a mistake in the properties first, in source mode, where Obsidian shows
+what's wrong. Then put the address from the message in the note's
+`published-url` property before you publish it again. Otherwise, publishing
+makes a second post.
 
 ### "… doesn't say that it takes drafts, so In the Open didn't send this one. …"
 

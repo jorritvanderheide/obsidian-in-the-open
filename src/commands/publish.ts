@@ -81,9 +81,9 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	if (!(adapter instanceof FileSystemAdapter)) throw new PublishError('Publishing needs the desktop app.');
 	// Checked before the summary is asked for and written into the note.
 	const host = siteHost(settings.site);
+	await checkProperties(context, file, draft ? 'draft' : 'publish');
 	const refused = refusal(draft ? 'draft' : 'publish', statusOf(app.metadataCache.getFileCache(file)?.frontmatter), file.basename);
 	if (refused !== null) throw new PublishError(refused);
-	await checkProperties(context, file, draft ? 'draft' : 'publish');
 	if (!(await goOnAsNew(context, file, host))) return false;
 	const vault = adapter.getBasePath();
 	const home = homedir();
@@ -380,11 +380,12 @@ async function keepAddress(context: Context, file: TFile, sending: Send, target:
 
 /** Withdraw the note's post, or bring it back. A draft is discarded instead. */
 export async function withdraw(context: Context, file: TFile, back: boolean): Promise<void> {
+	// First: a note with broken properties has no address Obsidian can read.
+	await checkProperties(context, file, back ? 'restore' : 'withdraw');
 	const url = postOf(context, file);
 	if (url === null) throw new PublishError(`${file.basename} isn't published. It has no ${POST_PROPERTY} property.`);
 	const refused = refusal(back ? 'restore' : 'withdraw', statusOf(context.app.metadataCache.getFileCache(file)?.frontmatter), file.basename);
 	if (refused !== null) throw new PublishError(refused);
-	await checkProperties(context, file, back ? 'restore' : 'withdraw');
 	const host = siteHost(context.settings.site);
 	// Asking the site comes before any dialog, so it says so: it can take a
 	// moment, and a command that shows nothing looks like one that didn't run.
