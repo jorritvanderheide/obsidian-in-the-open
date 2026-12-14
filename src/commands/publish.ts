@@ -170,7 +170,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 
 	// What pandoc turns into words, as the filter itself reports it: citations
 	// about to be lost, and links to notes of your own without a post here.
-	const report = await asPublishError(() => withFiles(files, own, (on) => runCheck(pandoc, checkArgs({ ...on, ...reading, extra: [], output: on.checked }), posted, on.checked)));
+	const report = await asPublishError(() => withFiles(files, own, (on) => runCheck(pandoc, checkArgs({ ...on, ...reading, extra: [], output: on.checked }), posted, on.checked), { fonts: false }));
 	const lost = bibliography === null ? { papers: [], unresolved: [] } : lostCitations(report, prepared.linkOf);
 	const notPosted = unpublished(wikilinks(prepared.markdown), ownNote(report.lost, prepared.linkOf, (linkpath) => lookup.resolve(linkpath)?.path ?? null), linkedPost);
 	const count = lost.papers.length + lost.unresolved.length + notPosted.length;
@@ -203,7 +203,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 					content: await readFile(output, 'utf8'),
 					references: format === 'markdown' && existsSync(references) ? readReferences(await readFile(references, 'utf8')) : null,
 				};
-			}),
+			}, { fonts: false }),
 		);
 
 		const properties = postProperties(app.metadataCache.getFileCache(file)?.frontmatter);

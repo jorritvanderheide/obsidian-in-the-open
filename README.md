@@ -461,9 +461,9 @@ that link to a note you just published:
   and there's no file with that name, and the template folder if it isn't
   there yet. If the file is already there, In the Open never overwrites it,
   edited or not.
-- **Temporary files:** For each publish, pandoc's filters and font, the
-  note's properties, the citation keys of the paper notes it links to and of
-  your bibliography, the report of the check before you publish, and the post
+- **Temporary files:** For each publish, pandoc's filters, the note's
+  properties, the citation keys of the paper notes it links to and of your
+  bibliography, the report of the check before you publish, and the post
   pandoc makes go in temporary folders. They're removed afterwards.
 
 ### 11.4 What it stores
