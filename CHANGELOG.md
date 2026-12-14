@@ -16,6 +16,12 @@ breaking is in [Compatibility](docs/compatibility.md).
   request to open an issue and the error at the end, as Due Credit says it.
   Before, it showed only the error itself, like "Cannot read properties of
   undefined".
+- In the list of links that will be plain text on your site, the papers
+  your bibliography doesn't have and the links to no note are said as Due
+  Credit and Take the Floor say them. One link reads as one, and under the
+  links to no note the list says how a link usually ends up there. Before,
+  it spoke of a single link as "these", and said a lost citation would show
+  as a plain name.
 
 ## 2.2.0
 

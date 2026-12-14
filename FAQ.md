@@ -193,9 +193,11 @@ When you publish that note, In the Open offers to update this post, and the
 link goes to the new post.
 
 The same list has links to papers your bibliography doesn't have, and links
-to no note at all. Those go out as their names instead of citations. For a
+to no note at all. Those go out as plain text instead of citations. For a
 paper, usually Better BibTeX changed the key, or its auto-export hasn't run
-since you added the paper. When a key in your bibliography is close to the
+since you added the paper. A link to no note is often a paper you cited by
+its key before the auto-export added it, or a note you haven't written yet
+whose name is one word. When a key in your bibliography is close to the
 missing one, the list says which, as "(did you mean marsh2024a?)".
 
 A paper note is known by its citation key property, `citekey` by default.

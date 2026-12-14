@@ -14,9 +14,9 @@ import {
 	lineBreaks,
 	linkPosts,
 	lostCitations,
+	lostDialog,
 	missingBibliography,
 	missingStyle,
-	nearKey,
 	notBibFile,
 	noteStyle,
 	obsidianVault,
@@ -30,7 +30,8 @@ import {
 	unshown,
 	wikilinks,
 	withFiles,
-	type Lost,
+	type LostDialog,
+	type Said,
 	type Unshown,
 	type Vault,
 } from 'obsidian-citation-core';
@@ -171,10 +172,10 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	// What pandoc turns into words, as the filter itself reports it: citations
 	// about to be lost, and links to notes of your own without a post here.
 	const report = await withFiles(files, own, (on) => runCheck(pandoc, checkArgs({ ...on, ...reading, extra: [], output: on.checked }), posted, on.checked), { fonts: false });
-	const lost = bibliography === null ? { papers: [], unresolved: [] } : lostCitations(report, prepared.linkOf);
+	const lost = lostDialog(lostCitations(report, prepared.linkOf), report.keys, bibliography === null ? null : basename(bibliography), { verb: 'Publish', shows: 'show' });
 	const notPosted = unpublished(wikilinks(prepared.markdown), ownNote(report.lost, prepared.linkOf, (linkpath) => lookup.resolve(linkpath)?.path ?? null), linkedPost);
-	const count = lost.papers.length + lost.unresolved.length + notPosted.length;
-	if (count > 0 && !(await confirmMissing(context, lost, notPosted, count, report.keys, bibliography === null ? 'your bibliography' : basename(bibliography)))) return false;
+	const count = (lost?.count ?? 0) + notPosted.length;
+	if (count > 0 && !(await confirmMissing(context, lost, notPosted, count))) return false;
 	const shown = unshown(stripComments(splitFrontmatter(text).body), format, (target) => goesIn(lookup, target));
 	if (saysUnshown(sending, shown) && !(await confirmUnshown(context, shown))) return false;
 
@@ -697,19 +698,16 @@ function askWhatKind(context: Context, file: TFile, existing: string, changed: s
 	);
 }
 
-/** The links that will be words on the site, each lost key with the one it most likely became, and a way to publish anyway. */
-function confirmMissing(context: Context, lost: Lost, notPosted: { words: string; note: string }[], count: number, keys: string[], bib: string): Promise<boolean> {
-	const list = (el: HTMLElement, items: string[]) => {
-		const ul = el.createEl('ul');
-		for (const item of items) {
-			const li = ul.createEl('li');
-			li.createEl('code', { text: item });
-			const near = nearKey(item, keys);
-			if (near !== null) {
-				li.appendText(' (did you mean ');
-				li.createEl('code', { text: near });
-				li.appendText('?)');
-			}
+/**
+ * The links that will be words on the site, and a way to publish anyway: the
+ * notes without a post here, and the citations about to be lost, as the core's
+ * `lostDialog` words them, or null when there are none.
+ */
+function confirmMissing(context: Context, lost: LostDialog | null, notPosted: { words: string; note: string }[], count: number): Promise<boolean> {
+	const said = (el: HTMLElement, parts: Said[]) => {
+		for (const part of parts) {
+			if (typeof part === 'string') el.appendText(part);
+			else el.createEl('code', { text: part.code });
 		}
 	};
 	return confirm(
@@ -726,17 +724,14 @@ function confirmMissing(context: Context, lost: Lost, notPosted: { words: string
 				}
 				el.createEl('p', { text: 'When you publish one of those notes, In the Open offers to update this post, so its link goes there.' });
 			}
-			if (lost.papers.length > 0) {
-				el.createEl('p', { text: `These link to papers that ${bib} doesn't have, so they'll show as plain names instead of citations:` });
-				list(el, lost.papers);
-				el.createEl('p', { text: "Usually Better BibTeX changed the key, or its auto-export hasn't run since you added the paper." });
-			}
-			if (lost.unresolved.length > 0) {
-				el.createEl('p', { text: `These don't link to a note, and ${bib} has no key with their name either, so they'll show as plain text:` });
-				list(el, lost.unresolved);
+			for (const section of lost?.sections ?? []) {
+				el.createEl('p', { text: section.says });
+				const ul = el.createEl('ul');
+				for (const item of section.items) said(ul.createEl('li'), item);
+				el.createEl('p', { text: section.why });
 			}
 		},
-		'Publish anyway',
+		lost?.button ?? 'Publish anyway',
 	);
 }
 

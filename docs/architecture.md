@@ -12,7 +12,7 @@ The rules every plugin shares are in
 library In the Open shares with its sibling plugins and bundles into
 `main.js`: how a note is read (`prepare`, `readingArgs`) and its citations
 formatted (`citingArgs`), what cites and the check before publishing
-(`checkArgs`, `runCheck`, `lostCitations`, `nearKey`), links to published
+(`checkArgs`, `runCheck`, `lostCitations`, `lostDialog`), links to published
 notes (`linkPosts`), what a post won't show as Obsidian does (`unshown`), the
 bibliography's keys (`bibEntries`), Zotero's styles (`installedStyles`,
 `styleChoices`), and running the pandoc you installed (`pandocFor`). What
@@ -75,10 +75,10 @@ decide nothing.
    (`bibEntries`) and hands them to the filter, and pandoc runs once with the
    core's `checkArgs` (`runCheck`). The filter's report gives the papers the
    bibliography lacks and the links to no note (`lostCitations`), and the
-   links to notes without a post here (`unpublished`). They're confirmed, each
-   missing key with the one it most likely became (`nearKey`). On a first
-   send, what the post won't show as Obsidian does is confirmed too
-   (`unshown`, `saysUnshown`).
+   links to notes without a post here (`unpublished`). They're confirmed, the
+   lost citations in the core's words (`lostDialog`), each missing key with
+   the one it most likely became. On a first send, what the post won't show
+   as Obsidian does is confirmed too (`unshown`, `saysUnshown`).
 6. **Check the images:** each needs alt text, and is a PNG or a JPEG.
 7. **Run pandoc** with `postArgs`, from a temporary folder, with a
    placeholder for each image, and read the post and, as Markdown, its
