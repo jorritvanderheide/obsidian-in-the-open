@@ -296,13 +296,28 @@ be read, like a quote that isn't closed. Open the template in source mode,
 where Obsidian shows what's wrong, and fix it. The path at the end of the
 message says where the template is.
 
-### "Obsidian doesn't show the template folder, so New post can't use the template in it. …"
+### "Obsidian doesn't show the template folder as it's written under Settings → In the Open → Template folder, so New post can't use it. …"
 
-The folder under Settings → In the Open → **Template folder** is on your
-disk, but Obsidian leaves it out of your vault. That happens to a folder
-whose name starts with a dot, like `.templates`. In the Open finds notes
-through Obsidian, so it can't read the template there. Choose a folder that
-Obsidian shows in its file list.
+Obsidian's file list doesn't have the folder by the name under Settings → In
+the Open → **Template folder**. There are two ways that happens:
+
+- **Other capitals.** On macOS and Windows, the disk ignores capitals, so a
+  `templates` folder is there for `Templates` too. Obsidian lists it only as
+  `templates`, and a template folder made under the other name would land
+  inside it. Write the folder under **Template folder** as Obsidian's file
+  list shows it.
+- **A hidden folder.** Obsidian leaves out a folder whose name starts with a
+  dot, like `.templates`, and In the Open finds the template through
+  Obsidian. Choose a folder that Obsidian shows in its file list.
+
+The path at the end of the message is the folder Obsidian doesn't show.
+
+### "The post template in the template folder is named with other capitals than Post.md, so New post can't use it. …"
+
+The template folder has the post template under a name like `post.md`. On
+macOS and Windows that's the same file as `Post.md`, but Obsidian lists it
+only by its own name. Rename it to `Post.md` in Obsidian, and run **New
+post** again.
 
 ### "The title "…" doesn't fit in the properties of the post template where {{title}} is filled in. …"
 

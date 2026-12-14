@@ -18,11 +18,13 @@ breaking is in [Compatibility](docs/compatibility.md).
 - **New post** says when the post template's properties have a mistake in
   them, or when the title doesn't fit in them, before it makes the note.
   Before, it made the note and then failed with Obsidian's own error.
-- On macOS and Windows, **New post** uses the template folder when
-  **Template folder** writes its name with other capitals, like `templates`
-  for `Templates`. Before, it failed with "Folder already exists." A title
-  that differs from an existing note's name only in its capitals is said to
-  be taken, before the note is made.
+- On macOS and Windows, when **Template folder** writes a folder with other
+  capitals than your vault has it, like `templates` for `Templates`, **New
+  post** says so and asks you to write it as Obsidian shows it. It says the
+  same for a template folder Obsidian hides, like `.templates`. Before, it
+  failed with the message "Folder already exists", or made a second folder
+  inside the first. A title that differs from an existing note's name only
+  in its capitals is said to be taken, before the note is made.
 - When the connection to your site breaks off while your site is answering,
   In the Open says it couldn't reach your site, as it does when the
   connection fails from the start. Before, it showed only Node's own error,

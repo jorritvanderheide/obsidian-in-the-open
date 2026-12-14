@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fill, noteName, otherCapitals, POST_TEMPLATE, templateRefusal } from '../src/core/template';
+import { fill, hidden, noteName, pathsTo, POST_TEMPLATE, templateRefusal } from '../src/core/template';
 
 describe('the post template', () => {
 	it('fills in the title, and leaves a placeholder it does not know', () => {
@@ -70,11 +70,18 @@ describe('templateRefusal', () => {
 	});
 });
 
-describe('otherCapitals', () => {
-	it('finds the folder Obsidian lists for one set with other capitals', () => {
-		const paths = ['Templates', 'Templates/In the Open', 'Templates/In the Open/Post.md', 'Notes'];
-		expect(otherCapitals(paths, 'templates/in the open')).toBe('Templates/In the Open');
-		expect(otherCapitals(paths, 'Templates/In the Open/post.md')).toBe('Templates/In the Open/Post.md');
-		expect(otherCapitals(paths, 'Templates/Elsewhere')).toBeNull();
+describe('pathsTo', () => {
+	it('gives the folders a path is in, outermost first, and the path', () => {
+		expect(pathsTo('Templates/In the Open/Post.md')).toEqual(['Templates', 'Templates/In the Open', 'Templates/In the Open/Post.md']);
+		expect(pathsTo('Post.md')).toEqual(['Post.md']);
+	});
+});
+
+describe('hidden', () => {
+	it('knows a path Obsidian leaves out, by a name that starts with a dot', () => {
+		expect(hidden('.templates/Post.md')).toBe(true);
+		expect(hidden('Notes/.drafts')).toBe(true);
+		expect(hidden('Templates/In the Open/Post.md')).toBe(false);
+		expect(hidden('Templates/v1.2/Post.md')).toBe(false);
 	});
 });

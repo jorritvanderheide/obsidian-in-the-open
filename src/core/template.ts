@@ -64,12 +64,15 @@ export function templateRefusal(template: string, title: string, path: string, p
 }
 
 /**
- * The one of `paths` that is `path` written with other capitals, or null when
- * none is. On a disk that ignores capitals, the template folder set as
- * `templates` is the `Templates` Obsidian lists, and has to be used by that
- * name.
+ * `path` and the folders it's in, outermost first: for `Templates/In the
+ * Open/Post.md`, `Templates`, `Templates/In the Open` and the file.
  */
-export function otherCapitals(paths: string[], path: string): string | null {
-	const lower = path.toLowerCase();
-	return paths.find((each) => each.toLowerCase() === lower) ?? null;
+export function pathsTo(path: string): string[] {
+	const parts = path.split('/').filter((part) => part !== '');
+	return parts.map((_, at) => parts.slice(0, at + 1).join('/'));
+}
+
+/** Whether `path` is in a folder Obsidian leaves out of the vault, or is one: a name that starts with a dot. */
+export function hidden(path: string): boolean {
+	return path.split('/').some((part) => part.startsWith('.'));
 }

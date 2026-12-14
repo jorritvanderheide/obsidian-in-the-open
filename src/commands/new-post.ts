@@ -4,7 +4,7 @@ import { normalizePath } from 'obsidian';
 import { PublishError } from '../core/micropub';
 import { STATUS_PROPERTY } from '../core/status';
 import { SETTINGS_TAB } from '../core/settings';
-import { fill, noteName, otherCapitals, POST_TEMPLATE, templateRefusal } from '../core/template';
+import { fill, hidden, noteName, pathsTo, POST_TEMPLATE, templateRefusal } from '../core/template';
 import { ask } from '../ui/prompt';
 import { parses } from './publish';
 import type { Context } from '../context';
@@ -43,26 +43,37 @@ export async function newPost(context: Context): Promise<void> {
  */
 async function template(context: Context): Promise<{ text: string; at: string }> {
 	const { app, settings } = context;
-	const setting = normalizePath(settings.templateFolder);
-	const folder = (await listed(context, setting)) ?? (await app.vault.createFolder(setting)).path;
+	const folder = normalizePath(settings.templateFolder);
 	const path = normalizePath(`${folder}/${POST_TEMPLATE.file}`);
-	const at = await listed(context, path);
-	const existing = at === null ? null : app.vault.getFileByPath(at);
-	if (existing) return { text: await app.vault.cachedRead(existing), at: existing.path };
+	const existing = app.vault.getFileByPath(path);
+	if (existing) return { text: await app.vault.cachedRead(existing), at: path };
+	// Nothing is written where Obsidian wouldn't list it by the name it was
+	// given: a folder it hides, or, on a disk that ignores capitals, one that
+	// is there already with other capitals, where a new folder or a new
+	// template would land in it.
+	const notShown = (at: string) =>
+		new PublishError(`Obsidian doesn't show the template folder as it's written under ${SETTINGS_TAB} → Template folder, so New post can't use it. Set it to a folder as Obsidian's file list shows it, with the same capitals (${at}).`);
+	if (hidden(folder)) throw notShown(folder);
+	const elsewhere = await unlisted(context, path);
+	if (elsewhere === path) {
+		throw new PublishError(`The post template in the template folder is named with other capitals than ${POST_TEMPLATE.file}, so New post can't use it. Rename it to ${POST_TEMPLATE.file} in Obsidian (${path}).`);
+	}
+	if (elsewhere !== null) throw notShown(elsewhere);
+	if (!app.vault.getFolderByPath(folder)) await app.vault.createFolder(folder);
 	return { text: await app.vault.cachedRead(await app.vault.create(path, POST_TEMPLATE.content)), at: path };
 }
 
 /**
- * The path Obsidian lists `path` by, or null when it isn't there. Asked of the
- * disk too, which on macOS and Windows ignores capitals: there, a folder set
- * as `templates` is the `Templates` Obsidian lists, and making it again fails.
+ * The first of `path` and the folders it's in, outermost first, that is on the
+ * disk and that Obsidian doesn't list by that name, or null when there's
+ * none. On macOS and Windows the disk ignores capitals, so a `templates`
+ * folder is there for `Templates` too.
  */
-async function listed(context: Context, path: string): Promise<string | null> {
+async function unlisted(context: Context, path: string): Promise<string | null> {
 	const { app } = context;
-	if (app.vault.getAbstractFileByPath(path)) return path;
-	if (!(await app.vault.adapter.exists(path))) return null;
-	const found = otherCapitals(app.vault.getAllLoadedFiles().map((file) => file.path), path);
-	if (found !== null) return found;
-	// On the disk, and not in Obsidian's list, as in a folder whose name starts with a dot.
-	throw new PublishError(`Obsidian doesn't show the template folder, so New post can't use the template in it. Choose a folder Obsidian shows under ${SETTINGS_TAB} → Template folder (${path}).`);
+	for (const each of pathsTo(path)) {
+		if (app.vault.getAbstractFileByPath(each)) continue;
+		return (await app.vault.adapter.exists(each)) ? each : null;
+	}
+	return null;
 }
