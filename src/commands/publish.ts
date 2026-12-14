@@ -35,7 +35,7 @@ import {
 	type Vault,
 } from 'obsidian-citation-core';
 import postReferences from '../../pandoc/post-references.lua';
-import { postArgs, postLinks, postMetadata, postProperties, readReferences, unpublished, type Format } from '../core/post';
+import { ownNote, postArgs, postLinks, postMetadata, postProperties, readReferences, unpublished, type Format } from '../core/post';
 import { actionBody, ConflictError, createBody, imageType, images, listed, multipart, onSite, placeholders, postFormat, PublishError, RefusedError, siteHost, unknownCategories, updateBody, withAddresses, withUploads, type Post, type Source } from '../core/micropub';
 import { send } from '../http';
 import { categoriesOf, connect, isDraft, post, sourceOf, upload, type Site } from '../site';
@@ -226,9 +226,8 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	// What pandoc turns into words, as the filter itself reports it: citations
 	// about to be lost, and links to notes of your own without a post here.
 	const report = await asPublishError(() => withFiles(files, own, (on) => runCheck(pandoc, checkArgs({ ...on, ...reading, extra: [], output: on.checked }), posted, on.checked)));
-	const words = new Set(report.lost.map((link) => link.target));
 	const lost = bibliography === null ? { papers: [], unresolved: [] } : lostCitations(report, prepared.linkOf);
-	const notPosted = unpublished(wikilinks(prepared.markdown), (linkpath) => words.has(linkpath) && prepared.linkOf(linkpath)?.kind === 'note' && (lookup.resolve(linkpath)?.path.endsWith('.md') ?? false), linkedPost);
+	const notPosted = unpublished(wikilinks(prepared.markdown), ownNote(report.lost, prepared.linkOf, (linkpath) => lookup.resolve(linkpath)?.path ?? null), linkedPost);
 	const count = lost.papers.length + lost.unresolved.length + notPosted.length;
 	if (count > 0 && !(await confirmMissing(context, lost, notPosted, count, report.keys, bibliography === null ? 'your bibliography' : basename(bibliography)))) return false;
 	const shown = unshown(stripComments(splitFrontmatter(text).body), format, (target) => goesIn(lookup, target));

@@ -136,6 +136,17 @@ export function unpublished(
 }
 
 /**
+ * Whether a linkpath is a note of your own, for `unpublished`: the check
+ * reported it going out as words (`lost`, the filter's report), `prepare` read
+ * it as a note (`linkOf`), and it is a Markdown file in the vault (`pathOf`
+ * gives its path, or null).
+ */
+export function ownNote(lost: { target: string }[], linkOf: (linkpath: string) => LinkKind, pathOf: (linkpath: string) => string | null): (linkpath: string) => boolean {
+	const words = new Set(lost.map((link) => link.target));
+	return (linkpath) => words.has(linkpath) && linkOf(linkpath)?.kind === 'note' && (pathOf(linkpath)?.endsWith('.md') ?? false);
+}
+
+/**
  * The post a link goes to, for the core's `linkPosts`: a note's post on this
  * site (`postOf`), but never a paper's. A paper is cited, whatever else it is,
  * and a paper note with a post of its own would otherwise go out as a link to

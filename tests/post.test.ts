@@ -6,7 +6,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { linkPosts, readingArgs, wikilinks } from 'obsidian-citation-core';
-import { postArgs, postLinks, postMetadata, postProperties, readReferences, unpublished } from '../src/core/post';
+import { ownNote, postArgs, postLinks, postMetadata, postProperties, readReferences, unpublished } from '../src/core/post';
 
 describe('a post, in pandoc\'s terms', () => {
 	it('takes only the properties a post has, so the rest of the frontmatter stays in the vault', () => {
@@ -79,6 +79,25 @@ describe('unpublished', () => {
 
 	it('lists no link within the note', () => {
 		expect(listed('[[#Method]] and [[#Method|the method]]')).toEqual([]);
+	});
+});
+
+describe('ownNote', () => {
+	// The check reported each of these as words; only Draft is a note of your own.
+	const lost = [{ target: 'Draft' }, { target: 'Marsh (2024)' }, { target: 'paper.pdf' }, { target: 'Nowhere' }];
+	const linkOf = (linkpath: string) => (linkpath === 'Marsh (2024)' ? { kind: 'paper' as const, key: 'marsh2024' } : linkpath === 'Nowhere' ? null : { kind: 'note' as const });
+	const paths: Record<string, string> = { Draft: 'Draft.md', 'My idea': 'My idea.md', 'Marsh (2024)': 'Marsh (2024).md', 'paper.pdf': 'paper.pdf' };
+	const isNote = ownNote(lost, linkOf, (linkpath) => paths[linkpath] ?? null);
+
+	it('is a note the check reported as words, and a Markdown file', () => {
+		expect(isNote('Draft')).toBe(true);
+	});
+
+	it("isn't a note the check didn't report, a paper, a file of another kind or a link to nothing", () => {
+		expect(isNote('My idea')).toBe(false);
+		expect(isNote('Marsh (2024)')).toBe(false);
+		expect(isNote('paper.pdf')).toBe(false);
+		expect(isNote('Nowhere')).toBe(false);
 	});
 });
 
