@@ -4,9 +4,9 @@ import { homedir } from 'os';
 import { basename, join } from 'path';
 import { remote } from 'electron';
 import { debounce, FileSystemAdapter, PluginSettingTab, SecretComponent, type App, type SettingDefinitionItem } from 'obsidian';
-import { bibEntries, installedStyles, isBibFile, keyPropertyStatus, missingBibliography, pandocFor, settingPath, styleChoices, stylePath, type Style, ANOTHER_STYLE } from 'obsidian-citation-core';
+import { bibEntries, installedStyles, isBibFile, keyPropertyStatus, missingBibliography, notBibFile, pandocFor, settingPath, styleChoices, stylePath, type Style, ANOTHER_STYLE } from 'obsidian-citation-core';
 import { secure } from '../core/micropub';
-import { loadSettings, notBibFile, SETTINGS_TAB, type Settings } from '../core/settings';
+import { loadSettings, SETTINGS_TAB, type Settings } from '../core/settings';
 import type InTheOpen from '../main';
 
 /**
@@ -105,7 +105,7 @@ export class SettingsTab extends PluginSettingTab {
 	private async bibliography(settings: Settings, vault: string, home: string): Promise<string> {
 		if (settings.bibliography === '') return '';
 		const file = settingPath(settings.bibliography, vault, home);
-		if (!isBibFile(file)) return ` ⚠ ${notBibFile(basename(file), 'it')}`;
+		if (!isBibFile(file)) return ` ⚠ ${notBibFile(basename(file), 'In the Open', true)}`;
 		if (!existsSync(file)) return ` ⚠ ${missingBibliography(file, 'publish')}`;
 		try {
 			const works = bibEntries(await readFile(file, 'utf8')).length;
