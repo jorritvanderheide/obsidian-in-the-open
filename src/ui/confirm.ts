@@ -1,47 +1,7 @@
-// A question with two answers. Dismissing it is the cautious one.
+// A question with answers besides not going on, the last of them the call to
+// action. Dismissing it is not going on.
 import { Modal, Setting, type App } from 'obsidian';
 
-class Confirm extends Modal {
-	private answered = false;
-
-	constructor(
-		app: App,
-		private readonly title: string,
-		private readonly body: (el: HTMLElement) => void,
-		private readonly cta: string,
-		private readonly done: (yes: boolean) => void,
-	) {
-		super(app);
-	}
-
-	onOpen(): void {
-		this.setTitle(this.title);
-		this.body(this.contentEl);
-		new Setting(this.contentEl)
-			.addButton((button) => button.setButtonText('Cancel').onClick(() => this.close()))
-			.addButton((button) =>
-				button
-					.setButtonText(this.cta)
-					.setCta()
-					.onClick(() => {
-						this.answered = true;
-						this.done(true);
-						this.close();
-					}),
-			);
-	}
-
-	onClose(): void {
-		if (!this.answered) this.done(false);
-	}
-}
-
-export function confirm(app: App, title: string, body: (el: HTMLElement) => void, cta: string): Promise<boolean> {
-	return new Promise((resolve) => new Confirm(app, title, body, cta, resolve).open());
-}
-
-// A question with two answers besides not going on: the first, or the
-// second, which is the call to action. Dismissing it is not going on (null).
 class Choose extends Modal {
 	private answered = false;
 
@@ -49,8 +9,8 @@ class Choose extends Modal {
 		app: App,
 		private readonly title: string,
 		private readonly body: (el: HTMLElement) => void,
-		private readonly answers: [string, string],
-		private readonly done: (answer: 0 | 1 | null) => void,
+		private readonly answers: string[],
+		private readonly done: (answer: number | null) => void,
 	) {
 		super(app);
 	}
@@ -58,15 +18,17 @@ class Choose extends Modal {
 	onOpen(): void {
 		this.setTitle(this.title);
 		this.body(this.contentEl);
-		const answer = (which: 0 | 1) => () => {
-			this.answered = true;
-			this.done(which);
-			this.close();
-		};
-		new Setting(this.contentEl)
-			.addButton((button) => button.setButtonText('Cancel').onClick(() => this.close()))
-			.addButton((button) => button.setButtonText(this.answers[0]).onClick(answer(0)))
-			.addButton((button) => button.setButtonText(this.answers[1]).setCta().onClick(answer(1)));
+		const buttons = new Setting(this.contentEl).addButton((button) => button.setButtonText('Cancel').onClick(() => this.close()));
+		this.answers.forEach((answer, which) => {
+			buttons.addButton((button) => {
+				button.setButtonText(answer).onClick(() => {
+					this.answered = true;
+					this.done(which);
+					this.close();
+				});
+				if (which === this.answers.length - 1) button.setCta();
+			});
+		});
 	}
 
 	onClose(): void {
@@ -74,6 +36,12 @@ class Choose extends Modal {
 	}
 }
 
-export function choose(app: App, title: string, body: (el: HTMLElement) => void, answers: [string, string]): Promise<0 | 1 | null> {
+/** Which of `answers` was chosen, by its place, or null when the question was dismissed. */
+export function choose(app: App, title: string, body: (el: HTMLElement) => void, answers: string[]): Promise<number | null> {
 	return new Promise((resolve) => new Choose(app, title, body, answers, resolve).open());
+}
+
+/** A question with two answers, the call to action or not going on. Dismissing it is the cautious one. */
+export async function confirm(app: App, title: string, body: (el: HTMLElement) => void, cta: string): Promise<boolean> {
+	return (await choose(app, title, body, [cta])) !== null;
 }
