@@ -2,6 +2,7 @@
 // every plugin, made into a post. What a post takes from the note, its
 // metadata, pandoc's arguments for it, and what comes back.
 import { linkpathOf, readingArgs, type LinkKind, type Reading } from 'obsidian-citation-core';
+import type { Reference } from './micropub';
 
 /** A note's properties as a record, or none for what isn't one. */
 const propertiesOf = (frontmatter: unknown): Record<string, unknown> => (frontmatter !== null && typeof frontmatter === 'object' ? (frontmatter as Record<string, unknown>) : {});
@@ -98,15 +99,6 @@ export function postArgs(post: Format, run: PostRun): string[] {
 	if (run.csl) args.push(`--csl=${run.csl}`);
 	args.push(`--output=${run.output}`);
 	return args;
-}
-
-/** A work a Markdown post cites, as `post-references.lua` writes it. */
-export interface Reference {
-	key: string;
-	/** Its formatted reference: inline CommonMark, emphasis and links. */
-	text: string;
-	/** Its DOI as a link, or its URL, or null. */
-	url: string | null;
 }
 
 /** What to say when the file `post-references.lua` wrote isn't a list of references. */

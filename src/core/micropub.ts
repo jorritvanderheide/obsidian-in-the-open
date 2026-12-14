@@ -201,10 +201,12 @@ export function listed(things: string[]): string {
 	return things.length <= 1 ? (things[0] ?? '') : `${things.slice(0, -1).join(', ')} and ${things.at(-1) ?? ''}`;
 }
 
-/** A work a post cites, as the references extension sends it. */
+/** A work a post cites, as the references extension sends it and `post-references.lua` writes it. */
 export interface Reference {
 	key: string;
+	/** Its formatted reference: inline CommonMark, emphasis and links. */
 	text: string;
+	/** Its DOI as a link, or its URL, or null. */
 	url: string | null;
 }
 
