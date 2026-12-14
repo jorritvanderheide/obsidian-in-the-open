@@ -1,10 +1,9 @@
 import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { homedir } from 'os';
-import { basename, join } from 'path';
 import { remote } from 'electron';
 import { debounce, FileSystemAdapter, PluginSettingTab, SecretComponent, type App, type SettingDefinitionItem } from 'obsidian';
-import { bibEntries, installedStyles, isBibFile, keyPropertyStatus, missingBibliography, notBibFile, pandocFor, settingPath, styleChoices, stylePath, type Style, ANOTHER_STYLE } from 'obsidian-citation-core';
+import { bibliographyStatus, installedStyles, keyPropertyStatus, pandocFor, pandocStatus, settingPath, styleChoices, styleStatus, type Style, ANOTHER_STYLE } from 'obsidian-citation-core';
 import { secure } from '../core/micropub';
 import { loadSettings, SETTINGS_TAB, type Settings } from '../core/settings';
 import type InTheOpen from '../main';
@@ -87,46 +86,19 @@ export class SettingsTab extends PluginSettingTab {
 		const settings = this.plugin.settings;
 		const vault = adapter.getBasePath();
 		const home = homedir();
-		const [pandoc, bibliography, styles] = await Promise.all([this.pandoc(settings, vault), this.bibliography(settings, vault, home), installedStyles(home)]);
-		return { pandoc, bibliography, styles, keyProperty: this.keyProperty(settings.keyProperty), csl: this.csl(settings.csl, vault, home, styles) };
-	}
-
-	/** Pandoc and its version, or what's wrong: the setting a stranger most often gets wrong. */
-	private async pandoc(settings: Settings, vault: string): Promise<string> {
-		try {
-			const pandoc = await pandocFor(settings.pandocPath, vault, SETTINGS_TAB);
-			return ` Found pandoc${pandoc.version ? ` ${pandoc.version}` : ''} at ${pandoc.executable}.${pandoc.notice ? ` ⚠ ${pandoc.notice}` : ''}`;
-		} catch (error) {
-			return ` ⚠ ${error instanceof Error ? error.message : String(error)}`;
-		}
-	}
-
-	/** What's wrong with the bibliography, or how many works it holds, so you know it's the right one. */
-	private async bibliography(settings: Settings, vault: string, home: string): Promise<string> {
-		if (settings.bibliography === '') return '';
-		const file = settingPath(settings.bibliography, vault, home);
-		if (!isBibFile(file)) return ` ⚠ ${notBibFile(basename(file), 'In the Open', true)}`;
-		if (!existsSync(file)) return ` ⚠ ${missingBibliography(file, 'publish')}`;
-		try {
-			const works = bibEntries(await readFile(file, 'utf8')).length;
-			return works === 0 ? ` ⚠ There's nothing to cite in ${file} yet.` : ` Found ${works} ${works === 1 ? 'work' : 'works'} in it.`;
-		} catch {
-			return ` ⚠ In the Open couldn't read ${file}. Check that you can open it.`;
-		}
-	}
-
-	// Said without a warning sign: naming paper notes for their keys works
-	// without the property, and someone who does is not doing it wrong.
-	private keyProperty(property: string): string {
-		return keyPropertyStatus(this.app.vault.getMarkdownFiles().map((file) => this.app.metadataCache.getFileCache(file)?.frontmatter), property);
-	}
-
-	private csl(value: string, vault: string, home: string, styles: Style[]): string {
-		// Said plainly: pandoc's own style is a fine answer, and needs no styles.
-		const none = styles.length === 0 ? ` Zotero's styles folder, ${join(home, 'Zotero', 'styles')}, has no styles. Install a style in Zotero, or choose Another .csl file… to pick one.` : '';
-		if (value === '') return none;
-		const file = stylePath(value, vault, home);
-		return existsSync(file) ? '' : ` ⚠ There's no citation style at ${file}.`;
+		const [pandoc, bibliography, styles] = await Promise.all([
+			pandocFor(settings.pandocPath, vault, SETTINGS_TAB).then(pandocStatus, (error: unknown) => pandocStatus({ error })),
+			settings.bibliography === '' ? '' : bibliographyStatus(settingPath(settings.bibliography, vault, home), 'In the Open', 'publish', existsSync, (path) => readFile(path, 'utf8')),
+			installedStyles(home),
+		]);
+		const frontmatters = this.app.vault.getMarkdownFiles().map((file) => this.app.metadataCache.getFileCache(file)?.frontmatter);
+		return {
+			pandoc,
+			bibliography,
+			styles,
+			keyProperty: keyPropertyStatus(frontmatters, settings.keyProperty),
+			csl: styleStatus(settings.csl, vault, home, styles.length > 0, existsSync),
+		};
 	}
 
 	/** Worked out from the setting alone, so always as it is. */
