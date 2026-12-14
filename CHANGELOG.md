@@ -41,10 +41,10 @@ breaking is in [Compatibility](docs/compatibility.md).
   undefined".
 - In the list of links that will be plain text on your site, the papers
   your bibliography doesn't have and the links to no note are said as Due
-  Credit and Take the Floor say them. One link reads as one, and under the
-  links to no note the list says how a link usually ends up there. Before,
-  it spoke of a single link as "these", and said a lost citation would show
-  as a plain name.
+  Credit and Take the Floor say them. When only one link is lost, the
+  dialog says so in the singular, and under the links to no note the list
+  says how a link usually ends up there. Before, it spoke of a single link
+  as "these", and said a lost citation would show as a plain name.
 - A note you publish from the file menu while it's open in another pane
   goes out as that pane shows it. Before, only the note you were in was
   read from its editor, and the file could be a couple of seconds behind

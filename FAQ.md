@@ -129,6 +129,11 @@ under **Citation style**, or install it again in Zotero (Settings → Cite). If
 you picked the file with **Another .csl file…**, it was moved or deleted: pick
 it again where it is now.
 
+A style saved as a path with a folder in it, like `Styles/journal.csl`, is
+read from your vault, the way a **Bibliography** path is. The message names
+the full path In the Open looked at. Put the file back there, or pick it
+where it is now with **Another .csl file…**.
+
 If you moved Zotero's data folder, In the Open doesn't find its styles, and
 the list has only Chicago author-date, pandoc's own style, and **Another .csl
 file…**. Choose that, at the end of the list, and pick the style in the `styles`
