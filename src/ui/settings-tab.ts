@@ -6,7 +6,7 @@ import { remote } from 'electron';
 import { debounce, FileSystemAdapter, PluginSettingTab, SecretComponent, type App, type SettingDefinitionItem } from 'obsidian';
 import { bibEntries, installedStyles, isBibFile, keyPropertyStatus, missingBibliography, pandocFor, settingPath, styleChoices, stylePath, type Style, ANOTHER_STYLE } from 'obsidian-citation-core';
 import { secure } from '../core/micropub';
-import { loadSettings, type Settings } from '../core/settings';
+import { loadSettings, notBibFile, type Settings } from '../core/settings';
 import type InTheOpen from '../main';
 
 /**
@@ -105,7 +105,7 @@ export class SettingsTab extends PluginSettingTab {
 	private async bibliography(settings: Settings, vault: string, home: string): Promise<string> {
 		if (settings.bibliography === '') return '';
 		const file = settingPath(settings.bibliography, vault, home);
-		if (!isBibFile(file)) return ` ⚠ In the Open reads a .bib file, and ${basename(file)} isn't one, so no link would become a citation. Point it at Better BibTeX's .bib export.`;
+		if (!isBibFile(file)) return ` ⚠ ${notBibFile(basename(file), 'it')}`;
 		if (!existsSync(file)) return ` ⚠ ${missingBibliography(file, 'publish')}`;
 		try {
 			const works = bibEntries(await readFile(file, 'utf8')).length;

@@ -85,3 +85,12 @@ export function loadSettings(data: unknown): Settings {
 		templateFolder: address('templateFolder'),
 	};
 }
+
+/**
+ * What to say when the **Bibliography** setting names a file called `name`
+ * that isn't a `.bib`. `point` is what to point at the export: the setting, by
+ * where it is, or "it", said under the setting itself.
+ */
+export function notBibFile(name: string, point: string): string {
+	return `In the Open reads a .bib file, and ${name} isn't one, so no link would become a citation. Point ${point} at Better BibTeX's .bib export.`;
+}

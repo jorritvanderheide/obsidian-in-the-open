@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, loadSettings, SETTINGS_VERSION } from '../src/core/settings';
+import { DEFAULT_SETTINGS, loadSettings, notBibFile, SETTINGS_VERSION } from '../src/core/settings';
 
 describe('loadSettings', () => {
 	it('starts from the defaults', () => {
@@ -20,5 +20,14 @@ describe('the style list\'s Another .csl file…', () => {
 	it('never loads as a style, which would leave nothing to pick again', () => {
 		expect(loadSettings({ csl: '<another .csl file>' }).csl).toBe('');
 		expect(loadSettings({ csl: '/home/a/styles/journal.csl' }).csl).toBe('/home/a/styles/journal.csl');
+	});
+});
+
+describe('notBibFile', () => {
+	it('says what In the Open reads, and points the setting, or "it", at the export', () => {
+		expect(notBibFile('library.json', 'Settings → In the Open → Bibliography')).toBe(
+			"In the Open reads a .bib file, and library.json isn't one, so no link would become a citation. Point Settings → In the Open → Bibliography at Better BibTeX's .bib export.",
+		);
+		expect(notBibFile('library.json', 'it')).toBe("In the Open reads a .bib file, and library.json isn't one, so no link would become a citation. Point it at Better BibTeX's .bib export.");
 	});
 });

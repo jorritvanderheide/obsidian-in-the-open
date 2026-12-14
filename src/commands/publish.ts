@@ -44,6 +44,7 @@ import { ask } from '../ui/prompt';
 import { linkingPosts } from '../core/links';
 import { forgotten, moved, readSending, sent, type Sending } from '../core/sending';
 import { readUploads, uploadedTo, withoutUpload, withUpload, type Uploads } from '../core/uploads';
+import { notBibFile } from '../core/settings';
 import { asksWhatKind, changes, draftOnSite, draftRefusal, imageRefusal, saysUnshown, sentStatus, UNSHOWN, unshownList, updatedNotice, updateSummary, whenUnchanged, type Send } from '../core/steps';
 import { addressOf, goesPublic, linkable, POST_PROPERTY, refusal, STATUS_PROPERTY, statusOf, type PostStatus } from '../core/status';
 import type { Context } from '../context';
@@ -104,7 +105,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 
 	const bibliography = settings.bibliography ? settingPath(settings.bibliography, vault, home) : null;
 	if (bibliography !== null && !isBibFile(bibliography)) {
-		throw new PublishError(`In the Open reads a .bib file, and ${basename(bibliography)} isn't one, so no link would become a citation. Point Settings → In the Open → Bibliography at Better BibTeX's .bib export.`);
+		throw new PublishError(notBibFile(basename(bibliography), 'Settings → In the Open → Bibliography'));
 	}
 	if (bibliography !== null && !existsSync(bibliography)) throw new PublishError(missingBibliography(bibliography, 'publish'));
 	const csl = settings.csl ? stylePath(settings.csl, home) : null;
