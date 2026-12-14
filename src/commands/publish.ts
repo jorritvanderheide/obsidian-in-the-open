@@ -313,7 +313,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 				const address = await upload(target, media ?? '', (boundary) => multipart(basename(path), imageType(path) ?? '', data, boundary));
 				uploaded.set(path, address);
 				// Remembered at once, so an image that went up isn't sent again, even if the post fails.
-				keepUploads(app, withUpload(uploadsOf(app), settings.site, fingerprints.get(path) ?? fingerprint(data), address));
+				keep(app, UPLOADS, withUpload(uploadsOf(app), settings.site, fingerprints.get(path) ?? fingerprint(data), address));
 			}
 			return uploaded;
 		});
@@ -514,15 +514,16 @@ async function relink(context: Context, file: TFile, host: string): Promise<void
 	new Notice(`${file.basename} knows its post again, at ${url}. Publish it again to update the post with what's in the note.`, 10000);
 }
 
+/** Kept in this vault's local storage, on this device, by `key`. Nothing to keep takes the key out. */
+function keep(app: App, key: string, value: object): void {
+	app.saveLocalStorage(key, Object.keys(value).length > 0 ? value : null);
+}
+
 /** Where the images uploaded are kept: this vault's local storage, on this device. */
 const UPLOADS = 'in-the-open-uploads';
 
 function uploadsOf(app: App): Uploads {
 	return readUploads(app.loadLocalStorage(UPLOADS));
-}
-
-function keepUploads(app: App, uploads: Uploads): void {
-	app.saveLocalStorage(UPLOADS, Object.keys(uploads).length > 0 ? uploads : null);
 }
 
 /** Whether the address shows a page: an answer of 200. A request that fails is a no. */
@@ -546,7 +547,7 @@ async function siteHas(app: App, site: string, fingerprints: Map<string, string>
 		const address = uploadedTo(uploadsOf(app), site, print);
 		if (address === null) continue;
 		if (await shows(address)) known.set(path, address);
-		else keepUploads(app, withoutUpload(uploadsOf(app), site, print));
+		else keep(app, UPLOADS, withoutUpload(uploadsOf(app), site, print));
 	}
 	return known;
 }
@@ -558,23 +559,19 @@ function sendingOf(app: App): Sending {
 	return readSending(app.loadLocalStorage(SENDING));
 }
 
-function keep(app: App, sending: Sending): void {
-	app.saveLocalStorage(SENDING, Object.keys(sending).length > 0 ? sending : null);
-}
-
 function remember(app: App, path: string): void {
-	keep(app, sent(sendingOf(app), path, new Date()));
+	keep(app, SENDING, sent(sendingOf(app), path, new Date()));
 }
 
 function forget(app: App, path: string): void {
 	const sending = sendingOf(app);
-	if (sending[path] !== undefined) keep(app, forgotten(sending, path));
+	if (sending[path] !== undefined) keep(app, SENDING, forgotten(sending, path));
 }
 
 /** A note renamed or moved keeps what was remembered about its send. */
 export function noteMoved(app: App, from: string, to: string): void {
 	const sending = sendingOf(app);
-	if (sending[from] !== undefined) keep(app, moved(sending, from, to));
+	if (sending[from] !== undefined) keep(app, SENDING, moved(sending, from, to));
 }
 
 /** A note deleted takes what was remembered about its send with it. */
