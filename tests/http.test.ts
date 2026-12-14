@@ -50,4 +50,17 @@ describe('send', () => {
 		expect(error).toBeInstanceOf(PublishError);
 		expect((error as Error).message).toMatch(/^Couldn't reach 127\.0\.0\.1:\d+: /);
 	});
+	it('says the site may have acted when the answer to a change stops halfway', async () => {
+		const error = await send(`${base}/dropped`, { method: 'POST', body: '{}' }).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(PublishError);
+		expect((error as Error).message).toMatch(
+			/^The connection to 127\.0\.0\.1:\d+ broke off while it was answering, so your site may have done what you asked already\. Check your site before you try again \(.+\)\.$/,
+		);
+	});
+
+	it("says it couldn't reach the site when the answer to a question stops halfway", async () => {
+		const error = await send(`${base}/dropped`).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(PublishError);
+		expect((error as Error).message).toMatch(/^Couldn't reach 127\.0\.0\.1:\d+: /);
+	});
 });

@@ -25,10 +25,12 @@ breaking is in [Compatibility](docs/compatibility.md).
   failed with the message "Folder already exists", or made a second folder
   inside the first. A title that differs from an existing note's name only
   in its capitals is said to be taken, before the note is made.
-- When the connection to your site breaks off while your site is answering,
-  In the Open says it couldn't reach your site, as it does when the
-  connection fails from the start. Before, it showed only Node's own error,
-  like "aborted".
+- When the connection to your site breaks off while your site is answering
+  a request that changes something, like publishing or withdrawing a post,
+  In the Open says your site may have done it already, and asks you to
+  check your site before you try again. When it breaks off during a
+  question, like what your site takes, it says it couldn't reach your site.
+  Before, it showed only Node's own error, like "aborted".
 - When your site gives an address that isn't a web address, for an image it
   took, for where to send posts, or in a redirect from its home page, In
   the Open says so, with what the site gave. Before, it showed only "Invalid

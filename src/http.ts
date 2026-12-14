@@ -19,19 +19,25 @@ export function send(url: string, request: Request = {}): Promise<Response> {
 	const { protocol } = new URL(url);
 	const open = protocol === 'https:' ? httpsRequest : httpRequest;
 	return new Promise((resolve, reject) => {
-		// The same for a connection that fails before the answer and one that
-		// drops in the middle of it.
-		const unreached = (error: Error) => reject(error instanceof PublishError ? error : new PublishError(`Couldn't reach ${new URL(url).host}: ${error.message}`));
+		const host = new URL(url).host;
+		const failed = (error: Error) => reject(error instanceof PublishError ? error : new PublishError(`Couldn't reach ${host}: ${error.message}`));
+		// A request that changes something arrived, and the site may have acted
+		// on it: a post withdrawn whose note still says it's published. A new
+		// post is asked about on the next publish, since its address never
+		// came back.
+		const brokeOff = (error: Error) =>
+			reject(error instanceof PublishError ? error : new PublishError(`The connection to ${host} broke off while it was answering, so your site may have done what you asked already. Check your site before you try again (${error.message}).`));
 		// A body goes with its length, not in chunks, which some servers take badly.
 		const headers = request.body === undefined ? request.headers : { ...request.headers, 'Content-Length': String(Buffer.byteLength(request.body)) };
 		const req = open(url, { method: request.method ?? 'GET', headers, timeout: TIMEOUT }, (res) => {
 			const chunks: Buffer[] = [];
 			res.on('data', (chunk: Buffer) => chunks.push(chunk));
 			res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: lowerCase(res.headers), body: Buffer.concat(chunks).toString('utf8') }));
-			res.on('error', unreached);
+			// A question, like q=config, changes nothing on the site.
+			res.on('error', (request.method ?? 'GET') === 'GET' ? failed : brokeOff);
 		});
-		req.on('timeout', () => req.destroy(new PublishError(`${new URL(url).host} didn't answer within ${TIMEOUT / 1000} seconds.`)));
-		req.on('error', unreached);
+		req.on('timeout', () => req.destroy(new PublishError(`${host} didn't answer within ${TIMEOUT / 1000} seconds.`)));
+		req.on('error', failed);
 		if (request.body !== undefined) req.write(request.body);
 		req.end();
 	});

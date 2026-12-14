@@ -246,6 +246,15 @@ whose browser doesn't load it, gets those words instead. Write them after a
 `|` in the embed, like `![[bed.png|A raised bed in March]]`, and publish
 again.
 
+### "The connection to … broke off while it was answering, so your site may have done what you asked already. …"
+
+Your site got the request, but the connection broke before its whole answer
+came back. So In the Open can't tell whether your site did it. Open the post
+on your site and look. When your site withdrew it, restored it or published
+its draft, set the note's `post-status` property to match, as `withdrawn` or
+`published`. A new post needs nothing from you. The next time you publish
+the note, In the Open asks whether it's on your site already.
+
 ### "… turned the request down. It answered: …"
 
 Your site didn't take what In the Open sent, and the rest of the message is
