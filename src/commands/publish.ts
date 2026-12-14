@@ -36,7 +36,7 @@ import {
 } from 'obsidian-citation-core';
 import postReferences from '../../pandoc/post-references.lua';
 import { ownNote, postArgs, postLinks, postMetadata, postProperties, readReferences, unpublished, type Format } from '../core/post';
-import { actionBody, ConflictError, createBody, imageType, images, listed, multipart, onSite, placeholders, postFormat, PublishError, RefusedError, siteHost, unknownCategories, updateBody, withAddresses, withUploads, type Post } from '../core/micropub';
+import { actionBody, ConflictError, createBody, imageType, images, listed, multipart, onSite, placeholders, postFormat, PublishError, RefusedError, siteHost, unknownCategories, updateBody, withAddresses, withUploads, type Post, type Response } from '../core/micropub';
 import { send } from '../http';
 import { categoriesOf, connect, isDraft, post, sourceOf, upload, type Site } from '../site';
 import { choose, confirm } from '../ui/confirm';
@@ -80,26 +80,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	const host = siteHost(settings.site);
 	const refused = refusal(draft ? 'draft' : 'publish', statusOf(app.metadataCache.getFileCache(file)?.frontmatter), file.basename);
 	if (refused !== null) throw new PublishError(refused);
-	// A new post sent before, whose address never came back into the note, may
-	// be on the site already, so it's asked about before a second one is made.
-	if (postOf(context, file) !== null) forget(app, file.path);
-	else if (sendingOf(app)[file.path] !== undefined) {
-		const answer = await choose(
-			app,
-			`Is ${file.basename} on your site already?`,
-			(el) => {
-				el.createEl('p', { text: `The last time you published ${file.basename}, its address didn't make it back into the note. The post may be on your site already.` });
-				el.createEl('p', { text: "If it is, give its address, and the note knows its post again. Publishing it as new could make a second post, or your site may turn it down." });
-			},
-			['Publish it as new', 'Give its address'],
-		);
-		if (answer === null) return false;
-		if (answer === 1) {
-			await relink(context, file, host);
-			return false;
-		}
-		forget(app, file.path);
-	}
+	if (!(await goOnAsNew(context, file, host))) return false;
 	const vault = adapter.getBasePath();
 	const home = homedir();
 
@@ -111,23 +92,8 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	const csl = settings.csl ? stylePath(settings.csl, home) : null;
 	if (csl && !existsSync(csl)) throw new PublishError(missingStyle(csl, SETTINGS_TAB));
 
-	// Asked for before anything is sent, and kept in the note, so it's asked
-	// once. The metadata cache may not have the new property yet when the post
-	// is put together, so the answer is used as it is.
-	let summary = postProperties(app.metadataCache.getFileCache(file)?.frontmatter).summary;
-	if (summary === null) {
-		summary = await ask(app, {
-			title: `A summary for ${file.basename}`,
-			description: 'One sentence about the post, for your site to show under its title and in its feed. In the Open saves it in the note, as its summary property.',
-			placeholder: 'What the post is about',
-			cta: 'Save',
-		});
-		if (summary === null) return false;
-		const answer = summary;
-		await writeProperties(context, file, (frontmatter) => {
-			frontmatter.summary = answer;
-		});
-	}
+	const summary = await summaryOf(context, file);
+	if (summary === null) return false;
 
 	const existing = postOf(context, file);
 	// Checked against the site before anything is made or sent: a category it
@@ -139,23 +105,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 		return { target, online, known: categories.length > 0 ? await categoriesOf(target) : null };
 	});
 	const unknown = known === null ? [] : unknownCategories(categories, known);
-	// A new category is often a typo of one the site has, so it's asked about,
-	// with the ones it has to compare.
-	if (known !== null && unknown.length > 0) {
-		const one = unknown.length === 1;
-		const yes = await confirm(
-			app,
-			one ? 'A new category' : 'New categories',
-			(el) => {
-				el.createEl('p', {
-					text: `${host} has no ${one ? 'category' : 'categories'} ${listed(unknown)} yet. If your site takes new categories, publishing ${file.basename} adds ${one ? 'it' : 'them'}.`,
-				});
-				el.createEl('p', { text: known.length > 0 ? `In case it's a typo, these are the ones it has: ${listed(known)}.` : 'It has no categories yet.' });
-			},
-			'Publish',
-		);
-		if (!yes) return false;
-	}
+	if (known !== null && unknown.length > 0 && !(await confirmCategories(context, file, host, unknown, known))) return false;
 	const sending: Send = { name: file.basename, host, draft, existing, wasDraft: draftOnSite(target.config.drafts, online) };
 	const { wasDraft } = sending;
 	const refusedDraft = draftRefusal(sending, target.config.drafts);
@@ -276,58 +226,118 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 			new Notice(`${file.basename} is up to date. Your site already has it just as it is in the note.`, 10000);
 			return false;
 		}
-		const anyway = await confirm(
-			app,
-			`${file.basename} hasn't changed`,
-			(el) =>
-				el.createEl('p', {
-					text: `As far as In the Open can tell, your site already has it just as it is in the note. ${stand.size === 1 ? "One of its pictures wasn't" : "Some of its pictures weren't"} sent from this computer, so it can't tell whether ${stand.size === 1 ? 'it' : 'they'} changed. If you changed one, send it anyway.`,
-				}),
-			'Send anyway',
-		);
-		if (!anyway) return false;
+		if (!(await confirmUnchanged(context, file, stand.size))) return false;
 	}
 
 	let updated: Date | null = null;
 	if (existing !== null && asksWhatKind(sending)) {
-		const answer = await choose(
-			app,
-			`Update ${file.basename}?`,
-			(el) => {
-				el.createEl('p', {
-					text: updateSummary(existing, changed),
-				});
-				el.createEl('p', { text: "Is this a real change, or a small correction such as a typo? After a real change, the post says it was updated. After a correction, it doesn't." });
-			},
-			['Just a correction', 'A real change'],
-		);
+		const answer = await askWhatKind(context, file, existing, changed);
 		if (answer === null) return false;
 		if (answer === 1) updated = new Date();
 	}
 
-	if (stand.size > 0) {
-		const addresses = await showing(`Uploading ${stand.size === 1 ? 'an image' : `${stand.size} images`}…`, async () => {
-			const uploaded = new Map<string, string>();
-			for (const path of stand.keys()) {
-				const data = await readFile(path);
-				const address = await upload(target, media ?? '', (boundary) => multipart(basename(path), imageType(path) ?? '', data, boundary));
-				uploaded.set(path, address);
-				// Remembered at once, so an image that went up isn't sent again, even if the post fails.
-				keep(app, UPLOADS, withUpload(uploadsOf(app), settings.site, fingerprints.get(path) ?? fingerprint(data), address));
-			}
-			return uploaded;
-		});
-		body = withUploads(body, stand, addresses);
-	}
+	if (stand.size > 0) body = withUploads(body, stand, await uploadImages(context, target, stand, fingerprints));
 
-	const sendingText = draft ? `Sending the draft of ${file.basename}…` : `Publishing ${file.basename}…`;
+	const response = await sendPost(context, file, sending, target, body, updated);
+	if (response === null) return false;
+	if (existing !== null) {
+		await record(context, file, draft ? 'draft' : 'published');
+		new Notice(updatedNotice(sending), 10000);
+		return goesPublic(true, wasDraft, draft);
+	}
+	await keepAddress(context, file, sending, target, response);
+	return goesPublic(false, false, draft);
+}
+
+/**
+ * Whether to go on with a note as a new post. One sent before, whose address
+ * never came back into the note, may be on the site already, so it's asked
+ * about before a second one is made: given its address, the note knows its
+ * post again, and this publish stops there.
+ */
+async function goOnAsNew(context: Context, file: TFile, host: string): Promise<boolean> {
+	const { app } = context;
+	if (postOf(context, file) !== null) {
+		forget(app, file.path);
+		return true;
+	}
+	if (sendingOf(app)[file.path] === undefined) return true;
+	const answer = await choose(
+		app,
+		`Is ${file.basename} on your site already?`,
+		(el) => {
+			el.createEl('p', { text: `The last time you published ${file.basename}, its address didn't make it back into the note. The post may be on your site already.` });
+			el.createEl('p', { text: "If it is, give its address, and the note knows its post again. Publishing it as new could make a second post, or your site may turn it down." });
+		},
+		['Publish it as new', 'Give its address'],
+	);
+	if (answer === null) return false;
+	if (answer === 1) {
+		await relink(context, file, host);
+		return false;
+	}
+	forget(app, file.path);
+	return true;
+}
+
+/**
+ * The note's summary, or null when you'd rather not give one. Asked for
+ * before anything is sent, and kept in the note, so it's asked once. The
+ * metadata cache may not have the new property yet when the post is put
+ * together, so the answer is used as it is.
+ */
+async function summaryOf(context: Context, file: TFile): Promise<string | null> {
+	const { app } = context;
+	const summary = postProperties(app.metadataCache.getFileCache(file)?.frontmatter).summary;
+	if (summary !== null) return summary;
+	const answer = await ask(app, {
+		title: `A summary for ${file.basename}`,
+		description: 'One sentence about the post, for your site to show under its title and in its feed. In the Open saves it in the note, as its summary property.',
+		placeholder: 'What the post is about',
+		cta: 'Save',
+	});
+	if (answer === null) return null;
+	await writeProperties(context, file, (frontmatter) => {
+		frontmatter.summary = answer;
+	});
+	return answer;
+}
+
+/**
+ * Upload each image that stands in the post as a placeholder, and give the
+ * address each went to, by its path.
+ */
+async function uploadImages(context: Context, target: Site, stand: Map<string, string>, fingerprints: Map<string, string>): Promise<Map<string, string>> {
+	const { app, settings } = context;
+	const media = target.config.mediaEndpoint;
+	return showing(`Uploading ${stand.size === 1 ? 'an image' : `${stand.size} images`}…`, async () => {
+		const uploaded = new Map<string, string>();
+		for (const path of stand.keys()) {
+			const data = await readFile(path);
+			const address = await upload(target, media ?? '', (boundary) => multipart(basename(path), imageType(path) ?? '', data, boundary));
+			uploaded.set(path, address);
+			// Remembered at once, so an image that went up isn't sent again, even if the post fails.
+			keep(app, UPLOADS, withUpload(uploadsOf(app), settings.site, fingerprints.get(path) ?? fingerprint(data), address));
+		}
+		return uploaded;
+	});
+}
+
+/**
+ * Send the post, as a create or an update, and give the site's answer. A post
+ * changed on the site since is replaced only when you say so: null when you
+ * don't.
+ */
+async function sendPost(context: Context, file: TFile, sending: Send, target: Site, body: Post, updated: Date | null): Promise<Response | null> {
+	const { app } = context;
+	const { existing } = sending;
+	const sendingText = sending.draft ? `Sending the draft of ${file.basename}…` : `Publishing ${file.basename}…`;
 	const send = (overwrite: boolean) => showing(sendingText, () => post(target, existing === null ? createBody(body) : updateBody(existing, body, updated, overwrite)));
 	// Until the note has its new post's address: if that never happens, the
 	// next publish asks before it makes a second post.
 	if (existing === null) remember(app, file.path);
-	let response;
 	try {
-		response = await send(false);
+		return await send(false);
 	} catch (error) {
 		// Turned down, so there is no post to lose track of.
 		if (existing === null && error instanceof RefusedError) forget(app, file.path);
@@ -342,17 +352,19 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 			},
 			'Replace it',
 		);
-		if (!replace) return false;
-		response = await send(true);
+		if (!replace) return null;
+		return await send(true);
 	}
+}
 
-	if (existing !== null) {
-		await record(context, file, draft ? 'draft' : 'published');
-		new Notice(updatedNotice(sending), 10000);
-		return goesPublic(true, wasDraft, draft);
-	}
-	// The post is on the site from here on: a note that doesn't learn its
-	// address would make a second post the next time it's published.
+/**
+ * Write a new post's address into its note, and say when the post is up. The
+ * post is on the site from here on: a note that doesn't learn its address
+ * would make a second post the next time it's published.
+ */
+async function keepAddress(context: Context, file: TFile, sending: Send, target: Site, response: Response): Promise<void> {
+	const { app } = context;
+	const { host, draft } = sending;
 	const location = response.headers.location;
 	let url: string;
 	try {
@@ -371,7 +383,6 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	// as publishing its draft, is offered at once rather than after the build.
 	if (response.status === 202) void waitForIt(file.basename, url, draft);
 	else live(file.basename, url, draft);
-	return goesPublic(false, false, draft);
 }
 
 /** Withdraw the note's post, or bring it back. A draft is discarded instead. */
@@ -632,6 +643,54 @@ function live(name: string, url: string, draft: boolean): void {
 		el.createEl('a', { text: url, href: url });
 	});
 	new Notice(fragment, 15000);
+}
+
+/**
+ * The categories the site doesn't have yet, and a way to publish anyway. A
+ * new category is often a typo of one the site has, so the ones it has are
+ * listed to compare.
+ */
+function confirmCategories(context: Context, file: TFile, host: string, unknown: string[], known: string[]): Promise<boolean> {
+	const one = unknown.length === 1;
+	return confirm(
+		context.app,
+		one ? 'A new category' : 'New categories',
+		(el) => {
+			el.createEl('p', {
+				text: `${host} has no ${one ? 'category' : 'categories'} ${listed(unknown)} yet. If your site takes new categories, publishing ${file.basename} adds ${one ? 'it' : 'them'}.`,
+			});
+			el.createEl('p', { text: known.length > 0 ? `In case it's a typo, these are the ones it has: ${listed(known)}.` : 'It has no categories yet.' });
+		},
+		'Publish',
+	);
+}
+
+/** An update that changes nothing the site shows, except perhaps `pictures` images it can't compare, and a way to send it anyway. */
+function confirmUnchanged(context: Context, file: TFile, pictures: number): Promise<boolean> {
+	return confirm(
+		context.app,
+		`${file.basename} hasn't changed`,
+		(el) =>
+			el.createEl('p', {
+				text: `As far as In the Open can tell, your site already has it just as it is in the note. ${pictures === 1 ? "One of its pictures wasn't" : "Some of its pictures weren't"} sent from this computer, so it can't tell whether ${pictures === 1 ? 'it' : 'they'} changed. If you changed one, send it anyway.`,
+			}),
+		'Send anyway',
+	);
+}
+
+/** Whether an update is a correction (0) or a real change (1), which the post says it was updated after, or null when you don't say. */
+function askWhatKind(context: Context, file: TFile, existing: string, changed: string[] | null): Promise<number | null> {
+	return choose(
+		context.app,
+		`Update ${file.basename}?`,
+		(el) => {
+			el.createEl('p', {
+				text: updateSummary(existing, changed),
+			});
+			el.createEl('p', { text: "Is this a real change, or a small correction such as a typo? After a real change, the post says it was updated. After a correction, it doesn't." });
+		},
+		['Just a correction', 'A real change'],
+	);
 }
 
 /** The links that will be words on the site, each lost key with the one it most likely became, and a way to publish anyway. */
