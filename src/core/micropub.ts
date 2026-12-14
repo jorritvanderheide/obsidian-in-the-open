@@ -153,8 +153,7 @@ export function differences(post: Post, online: Source): string[] {
 	const changed: string[] = [];
 	if (online.title !== undefined && online.title.trim() !== post.title.trim()) changed.push('the title');
 	if (online.summary !== undefined && online.summary.trim() !== (post.summary ?? '').trim()) changed.push('the summary');
-	const content = 'markdown' in post.content ? post.content.markdown : post.content.html;
-	if (online.content !== undefined && comparable(online.content) !== comparable(content)) changed.push('the text');
+	if (online.content !== undefined && comparable(online.content) !== comparable(post.content)) changed.push('the text');
 	if (online.categories !== undefined && [...online.categories].sort().join('\n') !== [...post.categories].sort().join('\n')) changed.push('the categories');
 	if (online.references !== undefined && post.references !== null) {
 		const same = (a: Reference[]) => JSON.stringify(a.map(({ key, text, url }) => [key, text.trim(), url ?? '']));
@@ -214,8 +213,10 @@ export interface Reference {
 export interface Post {
 	title: string;
 	summary: string | null;
-	/** Markdown, for a site that takes the references extension, or HTML for any other. */
-	content: { markdown: string } | { html: string };
+	/** Its text: Markdown, for a site that takes the references extension, or HTML for any other. */
+	content: string;
+	/** Which of the two `content` is, from `postFormat`. */
+	format: 'markdown' | 'html';
 	categories: string[];
 	slug: string | null;
 	/** The works it cites, for a site that takes the extension. */
@@ -228,7 +229,7 @@ export interface Post {
 function properties(post: Post): Record<string, unknown[]> {
 	const props: Record<string, unknown[]> = {
 		name: [post.title],
-		content: ['markdown' in post.content ? post.content.markdown : { html: post.content.html }],
+		content: [post.format === 'markdown' ? post.content : { html: post.content }],
 		category: post.categories,
 	};
 	if (post.status !== null) props['post-status'] = [post.status];
@@ -367,12 +368,12 @@ export function placeholders(pictures: Image[]): Map<string, string> {
 
 /** The post with each placeholder swapped for the address its image was uploaded to. */
 export function withUploads(post: Post, stand: Map<string, string>, addresses: Map<string, string>): Post {
-	let text = 'markdown' in post.content ? post.content.markdown : post.content.html;
+	let text = post.content;
 	for (const [path, placeholder] of stand) {
 		const address = addresses.get(path);
 		if (address !== undefined) text = text.split(placeholder).join(address);
 	}
-	return { ...post, content: 'markdown' in post.content ? { markdown: text } : { html: text } };
+	return { ...post, content: text };
 }
 
 /** The note with each image's file swapped for an address: its placeholder, or where the media endpoint put it. */

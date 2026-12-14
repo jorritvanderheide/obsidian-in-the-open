@@ -211,7 +211,8 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 		return {
 			title,
 			summary,
-			content: format === 'markdown' ? { markdown: content } : { html: content },
+			content,
+			format,
 			categories: properties.categories,
 			slug: properties.slug,
 			references,

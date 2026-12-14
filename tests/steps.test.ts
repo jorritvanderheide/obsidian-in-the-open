@@ -6,7 +6,7 @@ const url = 'https://bw20.nl/log/beds/';
 const fresh: Send = { name: 'Beds', host: 'bw20.nl', draft: false, existing: null, wasDraft: false };
 const published: Send = { ...fresh, existing: url };
 const draftOnline: Send = { ...fresh, existing: url, wasDraft: true };
-const body: Post = { title: 'Beds', summary: 'On beds.', content: { markdown: 'Text.' }, categories: [], slug: null, references: null, status: null };
+const body: Post = { title: 'Beds', summary: 'On beds.', content: 'Text.', format: 'markdown', categories: [], slug: null, references: null, status: null };
 
 describe('draftOnSite', () => {
 	it('is a draft only on a site that takes drafts', () => {

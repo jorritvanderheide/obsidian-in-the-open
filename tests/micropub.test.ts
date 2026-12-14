@@ -40,7 +40,8 @@ describe('readConfig', () => {
 const post: Post = {
 	title: 'Quiet',
 	summary: 'Why.',
-	content: { markdown: 'As [A 2024](#ref-a).' },
+	content: 'As [A 2024](#ref-a).',
+	format: 'markdown',
 	categories: ['tech'],
 	slug: 'quiet',
 	references: [
@@ -66,7 +67,7 @@ describe('the requests', () => {
 	});
 
 	it('sends HTML as an object, and no references to a site without the extension', () => {
-		const props = (JSON.parse(createBody({ ...post, content: { html: '<p>x</p>' }, references: null, slug: null, summary: null })) as { properties: Record<string, unknown> }).properties;
+		const props = (JSON.parse(createBody({ ...post, content: '<p>x</p>', format: 'html', references: null, slug: null, summary: null })) as { properties: Record<string, unknown> }).properties;
 		expect(props).toEqual({ name: ['Quiet'], content: [{ html: '<p>x</p>' }], category: ['tech'] });
 	});
 
@@ -160,10 +161,10 @@ describe('images', () => {
 	it('puts each uploaded address where its placeholder was', () => {
 		const stand = new Map([['/v/a.png', 'https://in-the-open.invalid/image-1.png'], ['/v/b.png', 'https://in-the-open.invalid/image-10.png']]);
 		const addresses = new Map([['/v/a.png', 'https://bw20.nl/media/a.png'], ['/v/b.png', 'https://bw20.nl/media/b.png']]);
-		const post = (text: string): Post => ({ title: 'T', summary: null, content: { html: text }, categories: [], slug: null, references: null, status: null });
-		expect(withUploads(post('<img src="https://in-the-open.invalid/image-1.png"><img src="https://in-the-open.invalid/image-10.png">'), stand, addresses).content).toEqual({
-			html: '<img src="https://bw20.nl/media/a.png"><img src="https://bw20.nl/media/b.png">',
-		});
+		const post = (text: string): Post => ({ title: 'T', summary: null, content: text, format: 'html', categories: [], slug: null, references: null, status: null });
+		expect(withUploads(post('<img src="https://in-the-open.invalid/image-1.png"><img src="https://in-the-open.invalid/image-10.png">'), stand, addresses)).toEqual(
+			post('<img src="https://bw20.nl/media/a.png"><img src="https://bw20.nl/media/b.png">'),
+		);
 	});
 
 	it('knows which images a site takes', () => {
@@ -190,17 +191,17 @@ describe('differences', () => {
 			{ key: 'b', text: 'B.', url: null },
 		],
 	};
-	const note = { ...post, content: { markdown: 'As [A 2024](#ref-a).  \r\n\r\n![A bed](<https://bw20.nl/micropub/media/0123.png>)' } };
+	const note = { ...post, content: 'As [A 2024](#ref-a).  \r\n\r\n![A bed](<https://bw20.nl/micropub/media/0123.png>)' };
 
 	it('finds nothing when only line endings, spaces and image addresses differ', () => {
 		expect(differences(note, online)).toEqual([]);
 	});
 
 	it('names what changed', () => {
-		const changed = { ...note, title: 'Loud', content: { markdown: 'As [A 2024](#ref-a), again.' }, categories: ['garden'], references: [] };
+		const changed = { ...note, title: 'Loud', content: 'As [A 2024](#ref-a), again.', categories: ['garden'], references: [] };
 		expect(differences(changed, online)).toEqual(['the title', 'the text', 'the categories', 'the references']);
 		expect(differences({ ...note, summary: null }, online)).toEqual(['the summary']);
-		expect(differences({ ...note, content: { markdown: 'As [A 2024](#ref-a).\n\n![Another bed](x.png)' } }, online)).toEqual(['the text']);
+		expect(differences({ ...note, content: 'As [A 2024](#ref-a).\n\n![Another bed](x.png)' }, online)).toEqual(['the text']);
 	});
 
 	it('compares only what the site gave', () => {
@@ -208,7 +209,7 @@ describe('differences', () => {
 	});
 
 	it('compares HTML images by their alt text too', () => {
-		const html = { ...note, content: { html: '<p><img src="https://bw20.nl/micropub/media/0123.png" alt="A bed"></p>' } };
+		const html = { ...note, content: '<p><img src="https://bw20.nl/micropub/media/0123.png" alt="A bed"></p>', format: 'html' as const };
 		expect(differences(html, { draft: false, content: '<p><img alt="Another bed" src="/log/quiet/abc.png"></p>' })).toEqual(['the text']);
 		expect(differences(html, { draft: false, content: '<p><img src="/log/quiet/abc.png" alt="A bed"></p>' })).toEqual([]);
 	});
