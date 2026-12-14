@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fill, noteName, POST_TEMPLATE, templateRefusal } from '../src/core/template';
+import { fill, noteName, otherCapitals, POST_TEMPLATE, templateRefusal } from '../src/core/template';
 
 describe('the post template', () => {
 	it('fills in the title, and leaves a placeholder it does not know', () => {
@@ -39,5 +39,14 @@ describe('templateRefusal', () => {
 		expect(templateRefusal(template, 'NixOS: a quiet revolution', path, parses)).toBe(
 			`The title "NixOS: a quiet revolution" doesn't fit in the properties of the post template as {{title}} stands there. Put quotes around {{title}} in the template's properties, then try again (Templates/In the Open/Post.md).`,
 		);
+	});
+});
+
+describe('otherCapitals', () => {
+	it('finds the folder Obsidian lists for one set with other capitals', () => {
+		const paths = ['Templates', 'Templates/In the Open', 'Templates/In the Open/Post.md', 'Notes'];
+		expect(otherCapitals(paths, 'templates/in the open')).toBe('Templates/In the Open');
+		expect(otherCapitals(paths, 'Templates/In the Open/post.md')).toBe('Templates/In the Open/Post.md');
+		expect(otherCapitals(paths, 'Templates/Elsewhere')).toBeNull();
 	});
 });

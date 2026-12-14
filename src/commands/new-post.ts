@@ -3,7 +3,8 @@
 import { normalizePath, parseYaml } from 'obsidian';
 import { PublishError } from '../core/micropub';
 import { STATUS_PROPERTY } from '../core/status';
-import { fill, noteName, POST_TEMPLATE, templateRefusal } from '../core/template';
+import { SETTINGS_TAB } from '../core/settings';
+import { fill, noteName, otherCapitals, POST_TEMPLATE, templateRefusal } from '../core/template';
 import { ask } from '../ui/prompt';
 import type { Context } from '../context';
 
@@ -16,7 +17,8 @@ export async function newPost(context: Context): Promise<void> {
 
 	const folder = app.fileManager.getNewFileParent(app.workspace.getActiveFile()?.path ?? '');
 	const path = normalizePath(`${folder.path}/${name}.md`);
-	if (app.vault.getAbstractFileByPath(path)) throw new PublishError(`There's already a note at ${path}. Give the post another title.`);
+	// Asked of the disk too, which on macOS and Windows has a note written with other capitals.
+	if (app.vault.getAbstractFileByPath(path) || (await app.vault.adapter.exists(path))) throw new PublishError(`There's already a note at ${path}. Give the post another title.`);
 
 	const { text, at } = await template(context);
 	// Checked before the note is made, since it's marked as a post in its properties.
@@ -50,9 +52,26 @@ function parses(yaml: string): boolean {
  */
 async function template(context: Context): Promise<{ text: string; at: string }> {
 	const { app, settings } = context;
-	const path = normalizePath(`${settings.templateFolder}/${POST_TEMPLATE.file}`);
-	const existing = app.vault.getFileByPath(path);
-	if (existing) return { text: await app.vault.cachedRead(existing), at: path };
-	if (!app.vault.getFolderByPath(normalizePath(settings.templateFolder))) await app.vault.createFolder(normalizePath(settings.templateFolder));
+	const setting = normalizePath(settings.templateFolder);
+	const folder = (await listed(context, setting)) ?? (await app.vault.createFolder(setting)).path;
+	const path = normalizePath(`${folder}/${POST_TEMPLATE.file}`);
+	const at = await listed(context, path);
+	const existing = at === null ? null : app.vault.getFileByPath(at);
+	if (existing) return { text: await app.vault.cachedRead(existing), at: existing.path };
 	return { text: await app.vault.cachedRead(await app.vault.create(path, POST_TEMPLATE.content)), at: path };
+}
+
+/**
+ * The path Obsidian lists `path` by, or null when it isn't there. Asked of the
+ * disk too, which on macOS and Windows ignores capitals: there, a folder set
+ * as `templates` is the `Templates` Obsidian lists, and making it again fails.
+ */
+async function listed(context: Context, path: string): Promise<string | null> {
+	const { app } = context;
+	if (app.vault.getAbstractFileByPath(path)) return path;
+	if (!(await app.vault.adapter.exists(path))) return null;
+	const found = otherCapitals(app.vault.getAllLoadedFiles().map((file) => file.path), path);
+	if (found !== null) return found;
+	// On the disk, and not in Obsidian's list, as in a folder whose name starts with a dot.
+	throw new PublishError(`Obsidian doesn't show the template folder, so New post can't use the template in it. Choose a folder Obsidian shows under ${SETTINGS_TAB} → Template folder (${path}).`);
 }

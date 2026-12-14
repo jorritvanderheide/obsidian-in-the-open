@@ -31,11 +31,11 @@ Obsidian.
 | `src/core/uploads.ts` | The images uploaded, for each site, by a fingerprint of their content, so an image the site has already isn't uploaded again. Pure, with a test named after it. |
 | `src/core/sending.ts` | The new posts sent without hearing back, by their note's path, until the note has the post's address. Pure, with a test named after it. |
 | `src/core/steps.ts` | What publishing does next: whether a send may go, whether to compare and what to do when nothing changed, whether to ask what kind of update it is, the status the request sets, whether to say what the post won't show as Obsidian does, and the notices and questions those lead to. Pure, with a test named after it. |
-| `src/core/template.ts` | The post template the plugin ships, filling in its title, and whether its properties still read once it is filled in (`templateRefusal`). Pure, with a test named after it. |
+| `src/core/template.ts` | The post template the plugin ships, filling in its title, whether its properties still read once it is filled in (`templateRefusal`), and a path written with other capitals (`otherCapitals`). Pure, with a test named after it. |
 | `src/http.ts` | What goes over the wire: Node's `https`, which never follows a redirect with the token. |
 | `src/site.ts` | A site: its endpoint and what it takes, and the requests that carry the token, telling a request the site turned down from a server's own error. |
 | `src/commands/publish.ts` | Publishing a note, as a draft or not, updating it, withdrawing and restoring it, discarding a draft, and asking which posts that link to a newly public note to update. |
-| `src/commands/new-post.ts` | New post: a note from the template, seeded when it's missing, marked as a post. |
+| `src/commands/new-post.ts` | New post: a note from the template, seeded when it's missing, marked as a post. A template folder written with other capitals is found by the name Obsidian lists (`otherCapitals`). |
 | `src/commands/set-categories.ts` | Set categories: the site's categories, from `q=category`, or a new one, picked and written to the note. |
 | `src/ui/` | The settings tab, with the token as one of Obsidian's secrets and what it found about pandoc, the bibliography, Zotero's styles and the key property, in the core's words (`pandocStatus`, `bibliographyStatus`, `styleStatus`, `keyPropertyStatus`), the dialogs, the category picker (`category-picker.ts`), and a post's status and next step in its title bar (`title-bar.ts`). |
 | `src/context.ts` | What a command needs from the plugin, and nothing else: the app, the settings, and saving them. |

@@ -54,3 +54,14 @@ export function templateRefusal(template: string, title: string, path: string, p
 	}
 	return null;
 }
+
+/**
+ * The one of `paths` that is `path` written with other capitals, or null when
+ * none is. On a disk that ignores capitals, the template folder set as
+ * `templates` is the `Templates` Obsidian lists, and has to be used by that
+ * name.
+ */
+export function otherCapitals(paths: string[], path: string): string | null {
+	const lower = path.toLowerCase();
+	return paths.find((each) => each.toLowerCase() === lower) ?? null;
+}

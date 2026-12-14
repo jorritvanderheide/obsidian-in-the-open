@@ -291,6 +291,14 @@ be read, like a quote that isn't closed. Open the template in source mode,
 where Obsidian shows what's wrong, and fix it. The path at the end of the
 message says where the template is.
 
+### "Obsidian doesn't show the template folder, so New post can't use the template in it. …"
+
+The folder under Settings → In the Open → **Template folder** is on your
+disk, but Obsidian leaves it out of your vault. That happens to a folder
+whose name starts with a dot, like `.templates`. In the Open finds notes
+through Obsidian, so it can't read the template there. Choose a folder that
+Obsidian shows in its file list.
+
 ### "The title "…" doesn't fit in the properties of the post template as {{title}} stands there. …"
 
 Your template fills in the title in its properties, as `title: {{title}}`,
