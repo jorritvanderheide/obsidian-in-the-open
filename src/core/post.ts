@@ -1,7 +1,7 @@
 // A post for a website, sent over Micropub: the same note the core reads for
 // every plugin, made into a post. What a post takes from the note, its
 // metadata, pandoc's arguments for it, and what comes back.
-import { linkpathOf, readingArgs, type LinkKind, type Reading } from 'obsidian-citation-core';
+import { citingArgs, linkpathOf, readingArgs, type LinkKind, type Reading } from 'obsidian-citation-core';
 import { PublishError, type Reference } from './micropub';
 
 /** A note's properties as a record, or none for what isn't one. */
@@ -72,29 +72,29 @@ export interface PostRun extends Reading {
 
 /**
  * Pandoc's arguments for a post. The note is read as every plugin reads it
- * (the core's `readingArgs`), and so are its citations; then:
+ * (the core's `readingArgs`), and its citations are formatted as every
+ * plugin formats them (`citingArgs`); then:
  *
  * - Every heading a level down, as in Markdown export: the site shows the
  *   title as the page's one level 1 heading, and the post's start at 2.
  * - Markdown is GitHub's, which has footnotes, tables and strikethrough, and
  *   no raw HTML: a site that takes Markdown renders it its own way. Each
  *   citation links to its entry, `#ref-<key>`, and `post-references.lua`
- *   takes the entries out, into `references`, before `after-citeproc.lua`
- *   clears the bibliography it reads their DOIs from.
+ *   takes the entries out, into `references`, after citeproc and before
+ *   `after-citeproc.lua` clears the bibliography it reads their DOIs from.
  * - HTML is finished for any site: citations as words, the reference list at
  *   the end, headed.
  * - Neither wraps lines: a site reflows the text itself.
  */
 export function postArgs(post: Format, run: PostRun): string[] {
 	const args = readingArgs(run);
-	args.push('--shift-heading-level-by=1', '--wrap=none', '--citeproc');
+	args.push('--shift-heading-level-by=1', '--wrap=none');
 	if (post === 'markdown') {
-		args.push('--to=gfm-raw_html', '--metadata=link-citations=true', `--metadata=references-out=${run.references}`, `--lua-filter=${run.postReferences}`);
+		args.push('--to=gfm-raw_html', '--metadata=link-citations=true', `--metadata=references-out=${run.references}`);
+		args.push(...citingArgs({ afterCiteproc: run.afterCiteproc, csl: run.csl, between: [run.postReferences] }));
 	} else {
-		args.push('--to=html');
+		args.push('--to=html', ...citingArgs({ afterCiteproc: run.afterCiteproc, csl: run.csl }));
 	}
-	args.push(`--lua-filter=${run.afterCiteproc}`);
-	if (run.csl) args.push(`--csl=${run.csl}`);
 	args.push(`--output=${run.output}`);
 	return args;
 }

@@ -10,19 +10,20 @@ change to what is sent is made there first.
 The rules every plugin shares are in
 [obsidian-citation-core](https://codeberg.org/BW20/obsidian-citation-core), a
 library In the Open shares with its sibling plugins and bundles into
-`main.js`: how a note is read (`prepare`, `readingArgs`), what cites and the
-check before publishing (`checkArgs`, `runCheck`, `lostCitations`,
-`nearKey`), links to published notes (`linkPosts`), what a post won't show
-as Obsidian does (`unshown`), the bibliography's keys (`bibEntries`), Zotero's
-styles (`installedStyles`, `styleChoices`), and running the pandoc you
-installed (`pandocFor`). What only In the Open decides is in its own
+`main.js`: how a note is read (`prepare`, `readingArgs`) and its citations
+formatted (`citingArgs`), what cites and the check before publishing
+(`checkArgs`, `runCheck`, `lostCitations`, `nearKey`), links to published
+notes (`linkPosts`), what a post won't show as Obsidian does (`unshown`), the
+bibliography's keys (`bibEntries`), Zotero's styles (`installedStyles`,
+`styleChoices`), and running the pandoc you installed (`pandocFor`). What
+only In the Open decides is in its own
 `src/core/`, pure and tested: what makes a note a post, its settings and
 Micropub. The rest wires the two to Obsidian.
 
 | Path | What it holds |
 | --- | --- |
 | `src/core/settings.ts` | The settings shape, defaults and loading, and where the settings are, for a message to point to (`SETTINGS_TAB`). Pure, with a test named after it. |
-| `src/core/post.ts` | A post in pandoc's terms: the properties it takes (`postProperties`: the summary, the categories and the slug), the metadata pandoc gets (`postMetadata`: the title, the language and, as HTML, the reference list's heading), pandoc's arguments for Markdown or HTML (`postArgs`, on the core's `readingArgs`), the references `post-references.lua` writes (`readReferences`), and the links to notes of your own (`ownNote`) without a post here (`unpublished`). Pure, with a test named after it; some of its tests make posts through a real pandoc. |
+| `src/core/post.ts` | A post in pandoc's terms: the properties it takes (`postProperties`: the summary, the categories and the slug), the metadata pandoc gets (`postMetadata`: the title, the language and, as HTML, the reference list's heading), pandoc's arguments for Markdown or HTML (`postArgs`, on the core's `readingArgs` and `citingArgs`), the references `post-references.lua` writes (`readReferences`), and the links to notes of your own (`ownNote`) without a post here (`unpublished`). Pure, with a test named after it; some of its tests make posts through a real pandoc. |
 | `pandoc/post-references.lua` | Takes the reference list out of a Markdown post, after citeproc, and writes each entry as JSON, for the references extension. Bundled as text, and written out by the core's `withFiles` as one of In the Open's own files. |
 | `src/core/micropub.ts` | Micropub as In the Open speaks it: finding the endpoint, `q=config` and `q=source`, the requests' bodies, an answer's error, images and their upload, whether an address is on your site, and whether a post goes out as Markdown or HTML. Pure, with a test named after it. |
 | `src/core/status.ts` | Where a note's post stands and its address, from its `published-url` and `post-status`, its next step in the title bar, which posts another post may link to, and when a send makes a note public. Pure, with a test named after it. |

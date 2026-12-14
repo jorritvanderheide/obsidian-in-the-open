@@ -34,9 +34,14 @@ describe('a post, in pandoc\'s terms', () => {
 
 	it('runs the references filter after citeproc and before the paths are cleared, as Markdown only', () => {
 		const run = { obsidian: 'o.lua', filter: 'f.lua', postReferences: 'p.lua', afterCiteproc: 'a.lua', metadata: 'm.json', bibliography: 'l.bib', csl: null, resourcePath: '.', hardLineBreaks: false, references: 'r.json', output: 'out' };
+		// Pandoc runs the filters, and citeproc among them, in the order they're given.
+		const filters = (args: string[]) => args.filter((arg) => arg === '--citeproc' || arg.startsWith('--lua-filter='));
 		const markdown = postArgs('markdown', run);
-		expect(markdown.indexOf('--citeproc')).toBeLessThan(markdown.indexOf('--lua-filter=p.lua'));
-		expect(markdown.indexOf('--lua-filter=p.lua')).toBeLessThan(markdown.indexOf('--lua-filter=a.lua'));
+		expect(filters(markdown)).toEqual(['--lua-filter=o.lua', '--lua-filter=f.lua', '--citeproc', '--lua-filter=p.lua', '--lua-filter=a.lua']);
+		expect(filters(postArgs('html', run))).toEqual(['--lua-filter=o.lua', '--lua-filter=f.lua', '--citeproc', '--lua-filter=a.lua']);
+		expect(markdown.some((arg) => arg.startsWith('--csl'))).toBe(false);
+		expect(postArgs('markdown', { ...run, csl: 's.csl' })).toContain('--csl=s.csl');
+		expect(postArgs('html', { ...run, csl: 's.csl' })).toContain('--csl=s.csl');
 		expect(markdown).toContain('--to=gfm-raw_html');
 		expect(markdown[0]).toMatch(/-implicit_figures-raw_tex$/);
 		expect(markdown).toContain('--metadata=references-out=r.json');
