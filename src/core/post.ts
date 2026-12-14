@@ -2,7 +2,7 @@
 // every plugin, made into a post. What a post takes from the note, its
 // metadata, pandoc's arguments for it, and what comes back.
 import { linkpathOf, readingArgs, type LinkKind, type Reading } from 'obsidian-citation-core';
-import type { Reference } from './micropub';
+import { PublishError, type Reference } from './micropub';
 
 /** A note's properties as a record, or none for what isn't one. */
 const propertiesOf = (frontmatter: unknown): Record<string, unknown> => (frontmatter !== null && typeof frontmatter === 'object' ? (frontmatter as Record<string, unknown>) : {});
@@ -105,10 +105,10 @@ const MALFORMED = "The reference list from pandoc isn't in the shape it should b
 /** The references `post-references.lua` wrote, in the order of the reference list. */
 export function readReferences(json: string): Reference[] {
 	const entries: unknown = JSON.parse(json);
-	if (!Array.isArray(entries)) throw new Error(MALFORMED);
+	if (!Array.isArray(entries)) throw new PublishError(MALFORMED);
 	return entries.map((entry: unknown) => {
 		const { key, text, url } = (entry ?? {}) as Record<string, unknown>;
-		if (typeof key !== 'string' || typeof text !== 'string') throw new Error(MALFORMED);
+		if (typeof key !== 'string' || typeof text !== 'string') throw new PublishError(MALFORMED);
 		return { key, text, url: typeof url === 'string' ? url : null };
 	});
 }

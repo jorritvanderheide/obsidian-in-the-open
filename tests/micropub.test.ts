@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { actionBody, createBody, endpointFrom, failure, imageType, images, multipart, categoryChoices, differences, listed, readCategories, readConfig, readSource, secure, siteHost, onSite, postFormat, unknownCategories, updateBody, withAddresses, placeholders, withUploads, type Post, type Response } from '../src/core/micropub';
+import { failureMessage } from 'obsidian-citation-core';
+import { actionBody, ConflictError, createBody, endpointFrom, failure, imageType, images, multipart, categoryChoices, differences, listed, readCategories, readConfig, readSource, secure, siteHost, onSite, postFormat, unknownCategories, updateBody, withAddresses, placeholders, withUploads, type Post, type Response } from '../src/core/micropub';
 
 const answer = (body: string, headers: Record<string, string> = {}, status = 200): Response => ({ status, headers, body });
 
@@ -272,5 +273,12 @@ describe('postFormat', () => {
 	it('is Markdown for a site that takes the references extension, and HTML for any other', () => {
 		expect(postFormat({ mediaEndpoint: null, references: 1, drafts: false })).toBe('markdown');
 		expect(postFormat({ mediaEndpoint: null, references: null, drafts: true })).toBe('html');
+	});
+});
+
+describe('PublishError', () => {
+	it('is shown as written, as the core shows its own, where any other error is said to be a bug', () => {
+		expect(failureMessage(new ConflictError('Changed since.'), 'In the Open')).toBe('Changed since.');
+		expect(failureMessage(new TypeError('x is undefined'), 'In the Open')).toBe("In the Open ran into something it didn't expect. This is a bug. Please open an issue, and say what you were doing. (x is undefined)");
 	});
 });

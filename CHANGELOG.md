@@ -12,6 +12,10 @@ breaking is in [Compatibility](docs/compatibility.md).
   `Styles/journal.csl`, is found in your vault, the way a **Bibliography**
   path is. Before, In the Open looked for it in Obsidian's own folder, and
   said there was no citation style there.
+- An error In the Open has no message for is said to be a bug, with a
+  request to open an issue and the error at the end, as Due Credit says it.
+  Before, it showed only the error itself, like "Cannot read properties of
+  undefined".
 
 ## 2.2.0
 

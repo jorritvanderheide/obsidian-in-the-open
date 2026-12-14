@@ -7,6 +7,7 @@ import { join } from 'path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { linkPosts, readingArgs, wikilinks } from 'obsidian-citation-core';
 import { ownNote, postArgs, postLinks, postMetadata, postProperties, readReferences, unpublished } from '../src/core/post';
+import { PublishError } from '../src/core/micropub';
 
 describe('a post, in pandoc\'s terms', () => {
 	it('takes only the properties a post has, so the rest of the frontmatter stays in the vault', () => {
@@ -50,8 +51,8 @@ describe('a post, in pandoc\'s terms', () => {
 			{ key: 'a', text: 'A.', url: 'https://x' },
 			{ key: 'b', text: 'B.', url: null },
 		]);
-		expect(() => readReferences('{}')).toThrow();
-		expect(() => readReferences('[{"text":"A."}]')).toThrow();
+		expect(() => readReferences('{}')).toThrow(PublishError);
+		expect(() => readReferences('[{"text":"A."}]')).toThrow(PublishError);
 	});
 });
 

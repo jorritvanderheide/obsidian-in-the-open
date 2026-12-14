@@ -9,7 +9,6 @@ import { FileSystemAdapter, MarkdownView, Notice, parseYaml, type App, type TFil
 import {
 	bibEntries,
 	checkArgs,
-	ExportError,
 	goesIn,
 	isBibFile,
 	lineBreaks,
@@ -141,7 +140,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	// A link to a note with a post here goes to that post, unless it's a paper.
 	const posted = linkPosts(prepared.markdown, postLinks(prepared.linkOf, linkedPost));
 
-	const pandoc = await asPublishError(() => pandocFor(settings.pandocPath, vault, SETTINGS_TAB));
+	const pandoc = await pandocFor(settings.pandocPath, vault, SETTINGS_TAB);
 	// Every time, for a pandoc that turns some citations into text.
 	if (pandoc.notice) new Notice(pandoc.notice, 0);
 	let appConfig: unknown = null;
@@ -170,7 +169,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 
 	// What pandoc turns into words, as the filter itself reports it: citations
 	// about to be lost, and links to notes of your own without a post here.
-	const report = await asPublishError(() => withFiles(files, own, (on) => runCheck(pandoc, checkArgs({ ...on, ...reading, extra: [], output: on.checked }), posted, on.checked), { fonts: false }));
+	const report = await withFiles(files, own, (on) => runCheck(pandoc, checkArgs({ ...on, ...reading, extra: [], output: on.checked }), posted, on.checked), { fonts: false });
 	const lost = bibliography === null ? { papers: [], unresolved: [] } : lostCitations(report, prepared.linkOf);
 	const notPosted = unpublished(wikilinks(prepared.markdown), ownNote(report.lost, prepared.linkOf, (linkpath) => lookup.resolve(linkpath)?.path ?? null), linkedPost);
 	const count = lost.papers.length + lost.unresolved.length + notPosted.length;
@@ -194,8 +193,10 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	const stand = new Map([...placeholders(pictures)].filter(([path]) => !upAlready.has(path)));
 	let body: Post = await showing(`Preparing ${file.basename}…`, async () => {
 		const markdown = withAddresses(posted, new Map([...upAlready, ...stand]));
-		const { content, references } = await asPublishError(() =>
-			withFiles(files, own, async (on) => {
+		const { content, references } = await withFiles(
+			files,
+			own,
+			async (on) => {
 				const output = join(on.folder, `post${format === 'markdown' ? '.md' : '.html'}`);
 				const references = join(on.folder, 'references.json');
 				await pandoc.run(postArgs(format, { ...on, ...reading, postReferences: on['post-references.lua'], csl, references, output }), markdown);
@@ -203,7 +204,8 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 					content: await readFile(output, 'utf8'),
 					references: format === 'markdown' && existsSync(references) ? readReferences(await readFile(references, 'utf8')) : null,
 				};
-			}, { fonts: false }),
+			},
+			{ fonts: false },
 		);
 
 		const properties = postProperties(app.metadataCache.getFileCache(file)?.frontmatter);
@@ -753,14 +755,4 @@ function confirmUnshown(context: Context, unshown: Unshown[]): Promise<boolean> 
 		},
 		'Publish anyway',
 	);
-}
-
-/** `work`, with a failure the core wrote a sentence for said as In the Open's own. */
-async function asPublishError<T>(work: () => Promise<T>): Promise<T> {
-	try {
-		return await work();
-	} catch (error) {
-		if (error instanceof ExportError) throw new PublishError(error.message);
-		throw error;
-	}
 }

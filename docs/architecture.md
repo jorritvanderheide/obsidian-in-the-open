@@ -38,7 +38,7 @@ Micropub. The rest wires the two to Obsidian.
 | `src/commands/set-categories.ts` | Set categories: the site's categories, from `q=category`, or a new one, picked and written to the note. |
 | `src/ui/` | The settings tab, with the token as one of Obsidian's secrets and what it found about pandoc, the bibliography, Zotero's styles and the key property, the dialogs, the category picker (`category-picker.ts`), and a post's status and next step in its title bar (`title-bar.ts`). |
 | `src/context.ts` | What a command needs from the plugin, and nothing else: the app, the settings, and saving them. |
-| `src/main.ts` | Registers the six commands, the file menu items, and the title bar, which follows the open notes. Sends one note at a time, and after a note's first public send, updates the posts that link to it, one at a time, when you agree. |
+| `src/main.ts` | Registers the six commands, the file menu items, and the title bar, which follows the open notes. Sends one note at a time, and after a note's first public send, updates the posts that link to it, one at a time, when you agree. A failure becomes a notice, with the core's `failureMessage`: one In the Open or the core wrote a sentence for as written, and any other as a bug. |
 | `styles.css` | The post's status in the title bar. |
 | `src/modules.d.ts` | What esbuild bundles: the filters, the core's and `post-references.lua`, as text, and the core's font as bytes. `vitest.config.ts` loads them the same way for the tests. |
 

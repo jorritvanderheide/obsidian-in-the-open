@@ -1,8 +1,8 @@
 import { debounce, Notice, Plugin, TFile } from 'obsidian';
+import { ExportError, failureMessage } from 'obsidian-citation-core';
 import { newPost } from './commands/new-post';
 import { linkingToUpdate, noteDeleted, noteMoved, postOf, publish, withdraw } from './commands/publish';
 import { setCategories } from './commands/set-categories';
-import { PublishError } from './core/micropub';
 import { loadSettings, type Settings } from './core/settings';
 import { SettingsTab } from './ui/settings-tab';
 import { decorate, undecorate } from './ui/title-bar';
@@ -151,8 +151,9 @@ export default class InTheOpen extends Plugin {
 		done.catch((error: unknown) => this.report(error));
 	}
 
+	/** A failure with a sentence written for it as it is, and any other as a bug. */
 	private report(error: unknown) {
-		if (!(error instanceof PublishError)) console.error(error);
-		new Notice(error instanceof Error ? error.message : String(error), 0);
+		if (!(error instanceof ExportError)) console.error(error);
+		new Notice(failureMessage(error, 'In the Open'), 0);
 	}
 }

@@ -1,9 +1,14 @@
 // Micropub, as In the Open speaks it (docs/micropub.md): finding a site's
 // endpoint, what it says it takes, and the requests and their answers. Pure:
 // what goes over the wire is the transport's (src/http.ts).
+import { ExportError } from 'obsidian-citation-core';
 
-/** A failure already written as a sentence for the person reading it. */
-export class PublishError extends Error {}
+/**
+ * A failure already written as a sentence for the person reading it. The
+ * core's kind of one, so a notice shows it as written (`failureMessage`), as
+ * it does the core's own.
+ */
+export class PublishError extends ExportError {}
 
 /** A site's answer that turned a request down, so it made nothing: a redirect, or an error of the request's own (`4xx`). */
 export class RefusedError extends PublishError {}

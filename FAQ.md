@@ -268,12 +268,15 @@ site keeps track of this. One that doesn't is simply updated.
 
 ### A message says "This is a bug. Please open an issue"
 
-In the Open ran into something it should never meet: a report from the check
-before you publish that it can't read, or a reference list from pandoc in a
-shape it doesn't know. It isn't something a setting can fix. Please
+In the Open ran into something it should never meet. One case is a report
+from the check before you publish that it can't read, or a reference list
+from pandoc in a shape it doesn't know. Another is an error nobody wrote a
+message for, which starts "In the Open ran into something it didn't expect."
+It isn't something a setting can fix. Please
 [open an issue](https://github.com/jorritvanderheide/obsidian-in-the-open/issues/new/choose)
 with the whole message, what you were doing, and your In the Open, Obsidian
-and pandoc versions.
+and pandoc versions. In the unexpected one, the text in brackets at the end
+helps most.
 
 ### Does it work on mobile?
 
