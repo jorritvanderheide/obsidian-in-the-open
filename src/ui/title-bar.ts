@@ -6,7 +6,7 @@
 // Wiring only: where a post stands, and its next step, are core/status.ts's
 // to say.
 import { MarkdownView, Menu, setIcon, type App, type TFile } from 'obsidian';
-import { nextStep, POST_PROPERTY, statusOf, type PostStatus } from '../core/status';
+import { addressOf, nextStep, statusOf, type PostStatus } from '../core/status';
 
 const PILL = 'in-the-open-status';
 const STEP = 'in-the-open-step';
@@ -92,10 +92,10 @@ function decorateOne(app: App, actions: Actions, view: MarkdownView): void {
 /** What else can be done with the post, by where it stands. */
 function menu(app: App, actions: Actions, file: TFile, status: PostStatus): Menu {
 	const menu = new Menu();
-	const url: unknown = app.metadataCache.getFileCache(file)?.frontmatter?.[POST_PROPERTY];
+	const url = addressOf(app.metadataCache.getFileCache(file)?.frontmatter);
 	const item = (title: string, icon: string, run: () => void) => menu.addItem((each) => each.setTitle(title).setIcon(icon).onClick(run));
 	const open = (title: string) => {
-		if (typeof url === 'string') item(title, 'external-link', () => window.open(url));
+		if (url !== null) item(title, 'external-link', () => window.open(url));
 	};
 	if (status === 'draft') {
 		item('Update the draft', 'file-up', () => actions.publish(file, true));
