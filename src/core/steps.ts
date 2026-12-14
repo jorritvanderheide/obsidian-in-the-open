@@ -100,10 +100,13 @@ export function updateSummary(existing: string, changed: string[] | null): strin
 	return `It's at ${existing}. What changed: ${listed(changed)}.`;
 }
 
+/** Said after a change to a post the site had already, which a site that builds its pages shows only once it has. */
+export const SHOWS_LATER = 'If your site builds its pages first, it may take a moment to show.';
+
 /** The notice after a post the site had already is sent again. */
 export function updatedNotice(send: Send): string {
 	const done = send.draft ? `Updated the draft of ${send.name}.` : send.wasDraft ? `Published ${send.name}. It moves into your site's lists and feed.` : `Updated ${send.name}.`;
-	return `${done} If your site builds its pages first, it may take a moment to show.`;
+	return `${done} ${SHOWS_LATER}`;
 }
 
 /** Whether to say what the post won't show as Obsidian does: on a note's first send, when there is something to say. */

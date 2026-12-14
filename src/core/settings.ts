@@ -86,6 +86,9 @@ export function loadSettings(data: unknown): Settings {
 	};
 }
 
+/** Where the settings are, as a message that points to one names them. */
+export const SETTINGS_TAB = 'Settings → In the Open';
+
 /**
  * What to say when the **Bibliography** setting names a file called `name`
  * that isn't a `.bib`. `point` is what to point at the export: the setting, by

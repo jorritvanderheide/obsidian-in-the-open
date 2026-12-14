@@ -44,8 +44,8 @@ import { ask } from '../ui/prompt';
 import { linkingPosts } from '../core/links';
 import { forgotten, moved, readSending, sent, type Sending } from '../core/sending';
 import { readUploads, uploadedTo, withoutUpload, withUpload, type Uploads } from '../core/uploads';
-import { notBibFile } from '../core/settings';
-import { asksWhatKind, changes, draftOnSite, draftRefusal, imageRefusal, saysUnshown, sentStatus, UNSHOWN, unshownList, updatedNotice, updateSummary, whenUnchanged, type Send } from '../core/steps';
+import { notBibFile, SETTINGS_TAB } from '../core/settings';
+import { asksWhatKind, changes, draftOnSite, draftRefusal, imageRefusal, saysUnshown, sentStatus, SHOWS_LATER, UNSHOWN, unshownList, updatedNotice, updateSummary, whenUnchanged, type Send } from '../core/steps';
 import { addressOf, goesPublic, linkable, POST_PROPERTY, refusal, STATUS_PROPERTY, statusOf, type PostStatus } from '../core/status';
 import type { Context } from '../context';
 
@@ -105,11 +105,11 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 
 	const bibliography = settings.bibliography ? settingPath(settings.bibliography, vault, home) : null;
 	if (bibliography !== null && !isBibFile(bibliography)) {
-		throw new PublishError(notBibFile(basename(bibliography), 'Settings → In the Open → Bibliography'));
+		throw new PublishError(notBibFile(basename(bibliography), `${SETTINGS_TAB} → Bibliography`));
 	}
 	if (bibliography !== null && !existsSync(bibliography)) throw new PublishError(missingBibliography(bibliography, 'publish'));
 	const csl = settings.csl ? stylePath(settings.csl, home) : null;
-	if (csl && !existsSync(csl)) throw new PublishError(missingStyle(csl, 'Settings → In the Open'));
+	if (csl && !existsSync(csl)) throw new PublishError(missingStyle(csl, SETTINGS_TAB));
 
 	// Asked for before anything is sent, and kept in the note, so it's asked
 	// once. The metadata cache may not have the new property yet when the post
@@ -197,7 +197,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	// A link to a note with a post here goes to that post, unless it's a paper.
 	const posted = linkPosts(prepared.markdown, postLinks(prepared.linkOf, linkedPost));
 
-	const pandoc = await asPublishError(() => pandocFor(settings.pandocPath, vault, 'Settings → In the Open'));
+	const pandoc = await asPublishError(() => pandocFor(settings.pandocPath, vault, SETTINGS_TAB));
 	// Every time, for a pandoc that turns some citations into text.
 	if (pandoc.notice) new Notice(pandoc.notice, 0);
 	let appConfig: unknown = null;
@@ -427,7 +427,7 @@ export async function withdraw(context: Context, file: TFile, back: boolean): Pr
 		post(target, actionBody(back ? 'undelete' : 'delete', url, reason)),
 	);
 	await record(context, file, back ? 'published' : 'withdrawn');
-	new Notice(`${back ? 'Restored' : 'Withdrew'} ${file.basename}. If your site builds its pages first, it may take a moment to show.`, 10000);
+	new Notice(`${back ? 'Restored' : 'Withdrew'} ${file.basename}. ${SHOWS_LATER}`, 10000);
 }
 
 /** A notice that stays while the work runs, and goes when it's done or fails. */

@@ -6,7 +6,7 @@ import { remote } from 'electron';
 import { debounce, FileSystemAdapter, PluginSettingTab, SecretComponent, type App, type SettingDefinitionItem } from 'obsidian';
 import { bibEntries, installedStyles, isBibFile, keyPropertyStatus, missingBibliography, pandocFor, settingPath, styleChoices, stylePath, type Style, ANOTHER_STYLE } from 'obsidian-citation-core';
 import { secure } from '../core/micropub';
-import { loadSettings, notBibFile, type Settings } from '../core/settings';
+import { loadSettings, notBibFile, SETTINGS_TAB, type Settings } from '../core/settings';
 import type InTheOpen from '../main';
 
 /**
@@ -94,7 +94,7 @@ export class SettingsTab extends PluginSettingTab {
 	/** Pandoc and its version, or what's wrong: the setting a stranger most often gets wrong. */
 	private async pandoc(settings: Settings, vault: string): Promise<string> {
 		try {
-			const pandoc = await pandocFor(settings.pandocPath, vault, 'Settings → In the Open');
+			const pandoc = await pandocFor(settings.pandocPath, vault, SETTINGS_TAB);
 			return ` Found pandoc${pandoc.version ? ` ${pandoc.version}` : ''} at ${pandoc.executable}.${pandoc.notice ? ` ⚠ ${pandoc.notice}` : ''}`;
 		} catch (error) {
 			return ` ⚠ ${error instanceof Error ? error.message : String(error)}`;
