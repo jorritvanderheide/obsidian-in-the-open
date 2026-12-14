@@ -27,6 +27,10 @@ breaking is in [Compatibility](docs/compatibility.md).
   In the Open says it couldn't reach your site, as it does when the
   connection fails from the start. Before, it showed only Node's own error,
   like "aborted".
+- When your site gives an address that isn't a web address, for an image it
+  took, for where to send posts, or in a redirect from its home page, In
+  the Open says so, with what the site gave. Before, it showed only "Invalid
+  URL".
 - A **Citation style** saved as a path with a folder in it, like
   `Styles/journal.csl`, is found in your vault, the way a **Bibliography**
   path is. Before, In the Open looked for it in Obsidian's own folder, and

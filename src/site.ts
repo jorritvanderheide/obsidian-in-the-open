@@ -1,7 +1,7 @@
 // A site, as In the Open talks to it: its endpoint, found from its home page,
 // what it takes, and the requests that carry the token.
 import { randomBytes } from 'crypto';
-import { ConflictError, endpointFrom, failure, PublishError, readCategories, RefusedError, readConfig, readSource, secure, type Config, type Response, type Source } from './core/micropub';
+import { addressFrom, ConflictError, endpointFrom, failure, PublishError, readCategories, RefusedError, readConfig, readSource, secure, type Config, type Response, type Source } from './core/micropub';
 import { page, send } from './http';
 
 export interface Site {
@@ -101,6 +101,11 @@ export async function upload(site: Site, media: string, body: (boundary: string)
 	const boundary = `----in-the-open-${randomBytes(12).toString('hex')}`;
 	const response = await call(site, media, { method: 'POST', type: `multipart/form-data; boundary=${boundary}`, body: body(boundary) });
 	const location = response.headers.location;
-	if (location === undefined) throw new PublishError(`${new URL(media).host}'s media endpoint took the image but didn't say where it is.`);
-	return new URL(location, media).href;
+	const host = new URL(media).host;
+	if (location === undefined) throw new PublishError(`${host}'s media endpoint took the image but didn't say where it is.`);
+	return addressFrom(
+		location,
+		media,
+		`${host}'s media endpoint took the image, but what it gave as the image's address isn't a web address, so the post wasn't sent. Check the media endpoint on your site, then publish again (${location}).`,
+	);
 }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConflictError, PublishError, RefusedError, type Response } from '../src/core/micropub';
 import { send } from '../src/http';
-import { call, type Site } from '../src/site';
+import { call, upload, type Site } from '../src/site';
 
 // The wire, answered by each test: what `call` makes of the site's answer.
 vi.mock('../src/http', () => ({ send: vi.fn(), page: vi.fn() }));
@@ -52,5 +52,24 @@ describe('call', () => {
 		const error = await update().catch((e: unknown) => e);
 		expect(error).toBeInstanceOf(PublishError);
 		expect(error).not.toBeInstanceOf(RefusedError);
+	});
+});
+
+describe('upload', () => {
+	beforeEach(() => vi.mocked(send).mockReset());
+	const image = () => upload(site, 'https://bw20.nl/micropub/media', () => new Uint8Array([1]));
+
+	it("gives the image's address, resolved against the media endpoint", async () => {
+		vi.mocked(send).mockResolvedValue(answer(201, '', { location: '/media/a.png' }));
+		expect(await image()).toBe('https://bw20.nl/media/a.png');
+	});
+
+	it("says when the address it gives isn't one", async () => {
+		vi.mocked(send).mockResolvedValue(answer(201, '', { location: 'https://[oops' }));
+		const error = await image().catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(PublishError);
+		expect((error as Error).message).toBe(
+			"bw20.nl's media endpoint took the image, but what it gave as the image's address isn't a web address, so the post wasn't sent. Check the media endpoint on your site, then publish again (https://[oops).",
+		);
 	});
 });

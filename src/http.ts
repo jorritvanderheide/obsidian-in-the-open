@@ -3,7 +3,7 @@
 // another site. A request with the token never follows one.
 import { request as httpRequest, type IncomingHttpHeaders } from 'http';
 import { request as httpsRequest } from 'https';
-import { PublishError, secure, type Response } from './core/micropub';
+import { addressFrom, PublishError, secure, type Response } from './core/micropub';
 
 const TIMEOUT = 30_000;
 
@@ -48,7 +48,7 @@ export async function page(url: string): Promise<{ url: string; response: Respon
 		const response = await send(at);
 		const location = response.headers.location;
 		if (response.status < 300 || response.status >= 400 || location === undefined) return { url: at, response };
-		at = new URL(location, at).href;
+		at = addressFrom(location, at, `${at} redirects to something that isn't a web address, so In the Open can't follow it. Check that it opens in a browser (${location}).`);
 	}
 	throw new PublishError(`${url} redirects too many times.`);
 }

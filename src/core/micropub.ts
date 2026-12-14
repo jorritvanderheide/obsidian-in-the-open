@@ -34,22 +34,37 @@ export function secure(url: string): boolean {
 }
 
 /**
+ * An address a site gave, as `href`, resolved against `base`, the address it
+ * came from. One that isn't an address at all is said, as `broken`, since a
+ * site's mistake there is no bug in In the Open.
+ */
+export function addressFrom(href: string, base: string, broken: string): string {
+	try {
+		return new URL(href, base).href;
+	} catch {
+		throw new PublishError(broken);
+	}
+}
+
+/**
  * The site's Micropub endpoint, from its home page: a `Link` header with
  * `rel="micropub"`, or else a `<link rel="micropub">` in the page, as
  * Micropub says. Resolved against the page's address. Null when there is
  * neither.
  */
 export function endpointFrom(page: string, response: Response): string | null {
+	const endpoint = (href: string) =>
+		addressFrom(href, page, `${new URL(page).host} says where to send posts, but what it gives isn't a web address. Check the Link header or the <link rel="micropub"> tag on your site's home page (${href}).`);
 	const header = response.headers.link ?? '';
 	for (const part of header.split(/,(?=\s*<)/)) {
 		const match = /^\s*<([^>]*)>(.*)$/.exec(part);
 		const rel = /;\s*rel\s*=\s*"?([^";]*)"?/i.exec(match?.[2] ?? '')?.[1] ?? '';
-		if (match && rel.split(/\s+/).includes('micropub')) return new URL(match[1] ?? '', page).href;
+		if (match && rel.split(/\s+/).includes('micropub')) return endpoint(match[1] ?? '');
 	}
 	for (const tag of response.body.match(/<link\b[^>]*>/gi) ?? []) {
 		const rel = /\brel\s*=\s*["']?([^"'>]*)["']?/i.exec(tag)?.[1] ?? '';
 		const href = /\bhref\s*=\s*["']?([^"'\s>]*)["']?/i.exec(tag)?.[1];
-		if (href !== undefined && rel.split(/\s+/).includes('micropub')) return new URL(href.replace(/&amp;/g, '&'), page).href;
+		if (href !== undefined && rel.split(/\s+/).includes('micropub')) return endpoint(href.replace(/&amp;/g, '&'));
 	}
 	return null;
 }

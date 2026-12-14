@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { failureMessage } from 'obsidian-citation-core';
-import { actionBody, ConflictError, createBody, endpointFrom, failure, imageType, images, multipart, categoryChoices, differences, listed, readCategories, readConfig, readSource, secure, siteHost, onSite, postFormat, unknownCategories, updateBody, withAddresses, placeholders, withUploads, type Post, type Response } from '../src/core/micropub';
+import { actionBody, addressFrom, ConflictError, createBody, endpointFrom, failure, imageType, PublishError, images, multipart, categoryChoices, differences, listed, readCategories, readConfig, readSource, secure, siteHost, onSite, postFormat, unknownCategories, updateBody, withAddresses, placeholders, withUploads, type Post, type Response } from '../src/core/micropub';
 
 const answer = (body: string, headers: Record<string, string> = {}, status = 200): Response => ({ status, headers, body });
 
@@ -17,6 +17,23 @@ describe('endpointFrom', () => {
 
 	it('finds none on a site without one', () => {
 		expect(endpointFrom('https://bw20.nl/', answer('<link rel="stylesheet" href="/s.css">', { link: '</x>; rel="me"' }))).toBeNull();
+	});
+
+	it("says when the endpoint it names isn't a web address", () => {
+		expect(() => endpointFrom('https://bw20.nl/', answer('<link rel="micropub" href="https://[oops">'))).toThrow(
+			`bw20.nl says where to send posts, but what it gives isn't a web address. Check the Link header or the <link rel="micropub"> tag on your site's home page (https://[oops).`,
+		);
+	});
+});
+
+describe('addressFrom', () => {
+	it('resolves an address against the one it came from', () => {
+		expect(addressFrom('/media/a.png', 'https://bw20.nl/micropub/media', 'broken')).toBe('https://bw20.nl/media/a.png');
+	});
+
+	it("says what it's given when there's no address to resolve", () => {
+		expect(() => addressFrom('https://[oops', 'https://bw20.nl/', 'broken')).toThrow(PublishError);
+		expect(() => addressFrom('https://[oops', 'https://bw20.nl/', 'broken')).toThrow('broken');
 	});
 });
 
