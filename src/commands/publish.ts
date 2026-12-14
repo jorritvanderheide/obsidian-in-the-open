@@ -89,7 +89,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 		throw new PublishError(notBibFile(basename(bibliography), `${SETTINGS_TAB} → Bibliography`));
 	}
 	if (bibliography !== null && !existsSync(bibliography)) throw new PublishError(missingBibliography(bibliography, 'publish'));
-	const csl = settings.csl ? stylePath(settings.csl, home) : null;
+	const csl = settings.csl ? stylePath(settings.csl, vault, home) : null;
 	if (csl && !existsSync(csl)) throw new PublishError(missingStyle(csl, SETTINGS_TAB));
 
 	const summary = await summaryOf(context, file);

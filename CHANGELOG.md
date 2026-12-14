@@ -8,6 +8,10 @@ breaking is in [Compatibility](docs/compatibility.md).
 - A note whose properties have a mistake in them is said to have one, in the
   words Due Credit and Take the Floor use. Before, In the Open said its
   properties couldn't be read.
+- A **Citation style** saved as a path with a folder in it, like
+  `Styles/journal.csl`, is found in your vault, the way a **Bibliography**
+  path is. Before, In the Open looked for it in Obsidian's own folder, and
+  said there was no citation style there.
 
 ## 2.2.0
 

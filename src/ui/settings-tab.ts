@@ -88,7 +88,7 @@ export class SettingsTab extends PluginSettingTab {
 		const vault = adapter.getBasePath();
 		const home = homedir();
 		const [pandoc, bibliography, styles] = await Promise.all([this.pandoc(settings, vault), this.bibliography(settings, vault, home), installedStyles(home)]);
-		return { pandoc, bibliography, styles, keyProperty: this.keyProperty(settings.keyProperty), csl: this.csl(settings.csl, home, styles) };
+		return { pandoc, bibliography, styles, keyProperty: this.keyProperty(settings.keyProperty), csl: this.csl(settings.csl, vault, home, styles) };
 	}
 
 	/** Pandoc and its version, or what's wrong: the setting a stranger most often gets wrong. */
@@ -118,16 +118,14 @@ export class SettingsTab extends PluginSettingTab {
 	// Said without a warning sign: naming paper notes for their keys works
 	// without the property, and someone who does is not doing it wrong.
 	private keyProperty(property: string): string {
-		if (property === '') return '';
-		const status = keyPropertyStatus(this.app.vault.getMarkdownFiles().map((file) => this.app.metadataCache.getFileCache(file)?.frontmatter), property);
-		return status === null ? '' : ` ${status}`;
+		return keyPropertyStatus(this.app.vault.getMarkdownFiles().map((file) => this.app.metadataCache.getFileCache(file)?.frontmatter), property);
 	}
 
-	private csl(value: string, home: string, styles: Style[]): string {
+	private csl(value: string, vault: string, home: string, styles: Style[]): string {
 		// Said plainly: pandoc's own style is a fine answer, and needs no styles.
 		const none = styles.length === 0 ? ` Zotero's styles folder, ${join(home, 'Zotero', 'styles')}, has no styles. Install a style in Zotero, or choose Another .csl file… to pick one.` : '';
 		if (value === '') return none;
-		const file = stylePath(value, home);
+		const file = stylePath(value, vault, home);
 		return existsSync(file) ? '' : ` ⚠ There's no citation style at ${file}.`;
 	}
 
