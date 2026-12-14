@@ -17,19 +17,17 @@ const textOf = (value: unknown): string | null => (typeof value === 'string' && 
  */
 export type Format = 'markdown' | 'html';
 
-/**
- * The frontmatter keys a post takes, and the only ones that leave with it:
- * what the site shows about it besides its text.
- */
-export const POST_KEYS = ['summary', 'categories', 'slug'] as const;
-
 export interface PostProperties {
 	summary: string | null;
 	categories: string[];
 	slug: string | null;
 }
 
-/** The note's properties a post takes, from `POST_KEYS`. Anything else in the frontmatter stays in the vault. */
+/**
+ * The note's properties a post takes, `summary`, `categories` and `slug`: what
+ * the site shows about it besides its text. Anything else in the frontmatter
+ * stays in the vault.
+ */
 export function postProperties(frontmatter: unknown): PostProperties {
 	const properties = propertiesOf(frontmatter);
 	const categories = properties.categories;
