@@ -10,7 +10,7 @@ import { decorate, undecorate } from './ui/title-bar';
 export default class InTheOpen extends Plugin {
 	settings!: Settings;
 
-	/** Notes being sent now, by path: their title bar offers no step until they're done. */
+	/** Notes being sent now: their title bar offers no step until they're done. */
 	private readonly sending = new Set<TFile>();
 	private unloaded = false;
 
