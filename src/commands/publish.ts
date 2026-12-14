@@ -122,7 +122,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 		try {
 			return parseYaml(yaml) as unknown;
 		} catch {
-			throw new PublishError(`The properties of ${file.basename} can't be read, so it can't be published. Open the note in source mode, where Obsidian shows what's wrong with them.`);
+			throw new PublishError(`The properties of ${file.basename} have a mistake in them, so In the Open can't publish it. Open the note in source mode, where Obsidian shows what's wrong.`);
 		}
 	});
 	const lookup: Vault = { ...vaultSeen, read: undefined };

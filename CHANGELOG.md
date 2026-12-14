@@ -3,6 +3,12 @@
 What changed in each release of In the Open, newest first. What counts as
 breaking is in [Compatibility](docs/compatibility.md).
 
+## Unreleased
+
+- A note whose properties have a mistake in them is said to have one, in the
+  words Due Credit and Take the Floor use. Before, In the Open said its
+  properties couldn't be read.
+
 ## 2.2.0
 
 - Updating a post uploads only a new or changed image. Before, every image
