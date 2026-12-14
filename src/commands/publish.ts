@@ -36,7 +36,7 @@ import {
 } from 'obsidian-citation-core';
 import postReferences from '../../pandoc/post-references.lua';
 import { ownNote, postArgs, postLinks, postMetadata, postProperties, readReferences, unpublished, type Format } from '../core/post';
-import { actionBody, ConflictError, createBody, imageType, images, listed, multipart, onSite, placeholders, postFormat, PublishError, RefusedError, siteHost, unknownCategories, updateBody, withAddresses, withUploads, type Post, type Source } from '../core/micropub';
+import { actionBody, ConflictError, createBody, imageType, images, listed, multipart, onSite, placeholders, postFormat, PublishError, RefusedError, siteHost, unknownCategories, updateBody, withAddresses, withUploads, type Post } from '../core/micropub';
 import { send } from '../http';
 import { categoriesOf, connect, isDraft, post, sourceOf, upload, type Site } from '../site';
 import { choose, confirm } from '../ui/confirm';
@@ -130,20 +130,14 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	}
 
 	const existing = postOf(context, file);
-	const progress = new Notice(`Asking ${host} what it takes…`, 0);
-	let target: Site;
-	let online: Source | null;
 	// Checked against the site before anything is made or sent: a category it
 	// doesn't have would be refused only after the images and pandoc.
 	const categories = postProperties(app.metadataCache.getFileCache(file)?.frontmatter).categories;
-	let known: string[] | null = null;
-	try {
-		target = await site(context);
-		online = existing === null ? null : await sourceOf(target, existing);
-		if (categories.length > 0) known = await categoriesOf(target);
-	} finally {
-		progress.hide();
-	}
+	const { target, online, known } = await showing(`Asking ${host} what it takes…`, async () => {
+		const target = await site(context);
+		const online = existing === null ? null : await sourceOf(target, existing);
+		return { target, online, known: categories.length > 0 ? await categoriesOf(target) : null };
+	});
 	const unknown = known === null ? [] : unknownCategories(categories, known);
 	// A new category is often a typo of one the site has, so it's asked about,
 	// with the ones it has to compare.
@@ -248,9 +242,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	for (const { path } of pictures) if (!fingerprints.has(path)) fingerprints.set(path, fingerprint(await readFile(path)));
 	const upAlready = await siteHas(app, settings.site, fingerprints);
 	const stand = new Map([...placeholders(pictures)].filter(([path]) => !upAlready.has(path)));
-	const making = new Notice(`Preparing ${file.basename}…`, 0);
-	let body: Post;
-	try {
+	let body: Post = await showing(`Preparing ${file.basename}…`, async () => {
 		const markdown = withAddresses(posted, new Map([...upAlready, ...stand]));
 		const { content, references } = await asPublishError(() =>
 			withFiles(files, own, async (on) => {
@@ -266,7 +258,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 
 		const properties = postProperties(app.metadataCache.getFileCache(file)?.frontmatter);
 		const title = typeof prepared.metadata.title === 'string' ? prepared.metadata.title : file.basename;
-		body = {
+		return {
 			title,
 			summary,
 			content: format === 'markdown' ? { markdown: content } : { html: content },
@@ -275,9 +267,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 			references,
 			status: sentStatus(sending),
 		};
-	} finally {
-		making.hide();
-	}
+	});
 
 	const changed = changes(sending, body, online);
 	const unchanged = whenUnchanged(changed, stand.size);
