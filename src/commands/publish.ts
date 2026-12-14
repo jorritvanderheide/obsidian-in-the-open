@@ -197,7 +197,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	// A link to a note with a post here goes to that post, unless it's a paper.
 	const posted = linkPosts(prepared.markdown, postLinks(prepared.linkOf, linkedPost));
 
-	const pandoc = await pandocToRun(settings.pandocPath, vault);
+	const pandoc = await asPublishError(() => pandocFor(settings.pandocPath, vault, 'Settings → In the Open'));
 	// Every time, for a pandoc that turns some citations into text.
 	if (pandoc.notice) new Notice(pandoc.notice, 0);
 	let appConfig: unknown = null;
@@ -703,11 +703,6 @@ function confirmUnshown(context: Context, unshown: Unshown[]): Promise<boolean> 
 		},
 		'Publish anyway',
 	);
-}
-
-/** The pandoc the **Pandoc** setting asks for, or what's wrong, said as In the Open's. */
-function pandocToRun(setting: string, vault: string) {
-	return asPublishError(() => pandocFor(setting, vault, 'Settings → In the Open'));
 }
 
 /** `work`, with a failure the core wrote a sentence for said as In the Open's own. */
