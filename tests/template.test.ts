@@ -18,13 +18,36 @@ describe('the post template', () => {
 });
 
 describe('templateRefusal', () => {
-	// Two of YAML's mistakes: a second "key: " on a line, and a list left open.
-	const parses = (yaml: string) => yaml.split('\n').every((line) => !/:\s.*:\s/.test(line) && !/\[[^\]]*$/.test(line));
+	// YAML's rules for the values these tests use, since no YAML parser is a
+	// dependency here: a value that starts with { or [ is a collection, which
+	// has to close at its end; one in quotes has to close at its end, with no
+	// lone quote of its kind inside ('' is one ' in single quotes); and a plain
+	// one can't hold ": ". The yaml and js-yaml packages agree on every case.
+	const parses = (yaml: string) =>
+		yaml
+			.split('\n')
+			.filter((line) => line.trim() !== '')
+			.every((line) => {
+				const value = /^[\w-]+:\s*(.*)$/.exec(line)?.[1];
+				if (value === undefined) return false;
+				if (/^[[{]/.test(value)) return /^(\[[^\]]*\]|\{[^}]*\})$/.test(value);
+				if (value.startsWith('"')) return /^"[^"]*"$/.test(value);
+				if (value.startsWith("'")) return /^'([^']|'')*'$/.test(value);
+				return !value.includes(': ');
+			});
 	const path = 'Templates/In the Open/Post.md';
+	const fits = (advice: string, title: string) =>
+		`The title "${title}" doesn't fit in the properties of the post template where {{title}} is filled in. ${advice}, then try again (Templates/In the Open/Post.md).`;
 
 	it('makes a post from the template it ships, whatever the title', () => {
 		expect(templateRefusal(POST_TEMPLATE.content, 'NixOS: a quiet revolution?', path, parses)).toBeNull();
 		expect(templateRefusal('# {{title}}\n', 'Quiet', path, parses)).toBeNull();
+	});
+
+	it('reads the template once the title is in it', () => {
+		// Not YAML as it is written, and YAML once the title is filled in.
+		expect(parses('title: {{title}} - notes\n')).toBe(false);
+		expect(templateRefusal('---\ntitle: {{title}} - notes\n---\n', 'Quiet', path, parses)).toBeNull();
 	});
 
 	it('says when the template itself has a mistake in its properties', () => {
@@ -33,11 +56,16 @@ describe('templateRefusal', () => {
 		);
 	});
 
-	it('says when the title breaks the properties it is filled into', () => {
-		const template = '---\ntitle: {{title}}\n---\n';
-		expect(templateRefusal(template, 'Quiet', path, parses)).toBeNull();
-		expect(templateRefusal(template, 'NixOS: a quiet revolution', path, parses)).toBe(
-			`The title "NixOS: a quiet revolution" doesn't fit in the properties of the post template as {{title}} stands there. Put quotes around {{title}} in the template's properties, then try again (Templates/In the Open/Post.md).`,
+	it('says when the title breaks the properties it is filled into, with advice for how it is quoted', () => {
+		expect(templateRefusal('---\ntitle: {{title}}\n---\n', 'Quiet', path, parses)).toBeNull();
+		expect(templateRefusal('---\ntitle: {{title}}\n---\n', 'NixOS: a quiet revolution', path, parses)).toBe(
+			fits(`Put quotes around {{title}} in the template's properties, as "{{title}}"`, 'NixOS: a quiet revolution'),
+		);
+		expect(templateRefusal('---\ntitle: "{{title}}"\n---\n', 'The "quiet" one', path, parses)).toBe(
+			fits("Put {{title}} in single quotes in the template's properties instead, as '{{title}}'", 'The "quiet" one'),
+		);
+		expect(templateRefusal("---\ntitle: '{{title}}'\n---\n", "Quiet's notes", path, parses)).toBe(
+			fits(`Put {{title}} in double quotes in the template's properties instead, as "{{title}}"`, "Quiet's notes"),
 		);
 	});
 });

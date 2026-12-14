@@ -644,7 +644,11 @@ export async function checkProperties(context: Context, file: TFile, change: Cha
  */
 async function propertiesRead(app: App, file: TFile): Promise<boolean> {
 	const { yaml } = splitFrontmatter(await noteText(app, file));
-	if (yaml === null) return true;
+	return yaml === null || parses(yaml);
+}
+
+/** Whether `yaml` is valid, as Obsidian reads properties. */
+export function parses(yaml: string): boolean {
 	try {
 		parseYaml(yaml);
 		return true;

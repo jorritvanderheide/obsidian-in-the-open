@@ -1,11 +1,12 @@
 // New post: a note made from the post template, marked as a post, so its
 // title bar offers to publish it.
-import { normalizePath, parseYaml } from 'obsidian';
+import { normalizePath } from 'obsidian';
 import { PublishError } from '../core/micropub';
 import { STATUS_PROPERTY } from '../core/status';
 import { SETTINGS_TAB } from '../core/settings';
 import { fill, noteName, otherCapitals, POST_TEMPLATE, templateRefusal } from '../core/template';
 import { ask } from '../ui/prompt';
+import { parses } from './publish';
 import type { Context } from '../context';
 
 export async function newPost(context: Context): Promise<void> {
@@ -33,16 +34,6 @@ export async function newPost(context: Context): Promise<void> {
 		frontmatter[STATUS_PROPERTY] = 'unpublished';
 	});
 	await app.workspace.getLeaf(false).openFile(file);
-}
-
-/** Whether `yaml` is valid, as Obsidian reads properties. */
-function parses(yaml: string): boolean {
-	try {
-		parseYaml(yaml);
-		return true;
-	} catch {
-		return false;
-	}
 }
 
 /**

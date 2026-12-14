@@ -304,12 +304,15 @@ whose name starts with a dot, like `.templates`. In the Open finds notes
 through Obsidian, so it can't read the template there. Choose a folder that
 Obsidian shows in its file list.
 
-### "The title "…" doesn't fit in the properties of the post template as {{title}} stands there. …"
+### "The title "…" doesn't fit in the properties of the post template where {{title}} is filled in. …"
 
 Your template fills in the title in its properties, as `title: {{title}}`,
 and the title has something in it that the properties can't take as it is,
 like a colon in "NixOS: a quiet revolution". Put quotes around it in the
-template, as `title: "{{title}}"`, and run **New post** again.
+template, as `title: "{{title}}"`, and run **New post** again. When the title
+has a quote in it, it needs the other kind around it. A title with a `"`
+fits in single quotes, as `title: '{{title}}'`, and one with a `'` fits in
+double quotes. The message says which kind to use.
 
 ## Other
 
