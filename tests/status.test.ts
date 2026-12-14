@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressOf, goesPublic, linkable, nextStep, refusal, statusOf } from '../src/core/status';
+import { addressOf, brokenProperties, goesPublic, linkable, nextStep, notRecorded, refusal, statusOf } from '../src/core/status';
 
 describe('statusOf', () => {
 	it('knows a note that is no post', () => {
@@ -41,6 +41,29 @@ describe('refusal', () => {
 		expect(refusal('withdraw', 'published', 'Notes')).toBeNull();
 		expect(refusal('withdraw', 'draft', 'Notes')).toBeNull();
 		expect(refusal('restore', 'withdrawn', 'Notes')).toBeNull();
+	});
+});
+
+describe('brokenProperties', () => {
+	it('says what the mistake stops, in the words publishing has always used', () => {
+		const advice = "Open the note in source mode, where Obsidian shows what's wrong.";
+		expect(brokenProperties('Notes', 'publish')).toBe(`The properties of Notes have a mistake in them, so In the Open can't publish it. ${advice}`);
+		expect(brokenProperties('Notes', 'draft')).toBe(`The properties of Notes have a mistake in them, so In the Open can't publish it. ${advice}`);
+		expect(brokenProperties('Notes', 'withdraw')).toBe(`The properties of Notes have a mistake in them, so In the Open can't withdraw it. ${advice}`);
+		expect(brokenProperties('Notes', 'restore')).toBe(`The properties of Notes have a mistake in them, so In the Open can't restore it. ${advice}`);
+		expect(brokenProperties('Notes', 'categories')).toBe(`The properties of Notes have a mistake in them, so In the Open can't set its categories. ${advice}`);
+		expect(brokenProperties('Notes', 'link')).toBe(`The properties of Notes have a mistake in them, so In the Open can't link it to its post. ${advice}`);
+	});
+});
+
+describe('notRecorded', () => {
+	it('says what the site did, and what to write into the note by hand', () => {
+		const middle = "but the note couldn't be changed to say so, because its properties have a mistake in them. Open the note in source mode, where Obsidian shows what's wrong.";
+		expect(notRecorded('Notes', 'bw20.nl', 'publish')).toBe(`bw20.nl published Notes, ${middle} Once it's fixed, set its post-status property to published.`);
+		expect(notRecorded('Notes', 'bw20.nl', 'draft')).toBe(`bw20.nl took the draft of Notes, ${middle} Once it's fixed, set its post-status property to draft.`);
+		expect(notRecorded('Notes', 'bw20.nl', 'withdraw')).toBe(`bw20.nl withdrew Notes, ${middle} Once it's fixed, set its post-status property to withdrawn.`);
+		expect(notRecorded('Notes', 'bw20.nl', 'restore')).toBe(`bw20.nl restored Notes, ${middle} Once it's fixed, set its post-status property to published.`);
+		expect(notRecorded('Notes', 'bw20.nl', 'discard')).toBe(`bw20.nl discarded the draft of Notes, ${middle} Once it's fixed, remove its published-url property and set its post-status property to unpublished.`);
 	});
 });
 

@@ -49,7 +49,7 @@ import { forgotten, moved, readSending, sent, type Sending } from '../core/sendi
 import { readUploads, uploadedTo, withoutUpload, withUpload, type Uploads } from '../core/uploads';
 import { SETTINGS_TAB } from '../core/settings';
 import { asksWhatKind, changes, draftOnSite, draftRefusal, imageRefusal, saysUnshown, sentStatus, SHOWS_LATER, UNSHOWN, unshownList, updatedNotice, updateSummary, whenUnchanged, type Send } from '../core/steps';
-import { addressOf, goesPublic, linkable, POST_PROPERTY, refusal, STATUS_PROPERTY, statusOf, type PostStatus } from '../core/status';
+import { addressOf, brokenProperties, goesPublic, linkable, notRecorded, POST_PROPERTY, refusal, STATUS_PROPERTY, statusOf, type Change, type PostStatus } from '../core/status';
 import type { Context } from '../context';
 
 /** How long a new post may take to go live before In the Open stops waiting. */
@@ -83,6 +83,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	const host = siteHost(settings.site);
 	const refused = refusal(draft ? 'draft' : 'publish', statusOf(app.metadataCache.getFileCache(file)?.frontmatter), file.basename);
 	if (refused !== null) throw new PublishError(refused);
+	await checkProperties(context, file, draft ? 'draft' : 'publish');
 	if (!(await goOnAsNew(context, file, host))) return false;
 	const vault = adapter.getBasePath();
 	const home = homedir();
@@ -124,7 +125,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 		try {
 			return parseYaml(yaml) as unknown;
 		} catch {
-			throw new PublishError(`The properties of ${file.basename} have a mistake in them, so In the Open can't publish it. Open the note in source mode, where Obsidian shows what's wrong.`);
+			throw new PublishError(brokenProperties(file.basename, draft ? 'draft' : 'publish'));
 		}
 	});
 	const lookup: Vault = { ...vaultSeen, read: undefined };
@@ -227,7 +228,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	const response = await sendPost(context, file, sending, target, body, updated);
 	if (response === null) return false;
 	if (existing !== null) {
-		await record(context, file, draft ? 'draft' : 'published');
+		await record(context, file, notRecorded(file.basename, host, draft ? 'draft' : 'publish'), draft ? 'draft' : 'published');
 		new Notice(updatedNotice(sending), 10000);
 		return goesPublic(true, wasDraft, draft);
 	}
@@ -283,9 +284,14 @@ async function summaryOf(context: Context, file: TFile): Promise<string | null> 
 		cta: 'Save',
 	});
 	if (answer === null) return null;
-	await writeProperties(context, file, (frontmatter) => {
-		frontmatter.summary = answer;
-	});
+	await writeProperties(
+		context,
+		file,
+		(frontmatter) => {
+			frontmatter.summary = answer;
+		},
+		brokenProperties(file.basename, 'publish'),
+	);
 	return answer;
 }
 
@@ -360,7 +366,8 @@ async function keepAddress(context: Context, file: TFile, sending: Send, target:
 		throw new PublishError(`${host} took the post but didn't say where it is, so ${file.basename} doesn't know its address. Find the post on your site and put its address in the note's ${POST_PROPERTY} property. Publishing again without it would make a second post.`);
 	}
 	try {
-		await record(context, file, draft ? 'draft' : 'published', url);
+		// Said after "couldn't be written into the note:" below.
+		await record(context, file, "its properties have a mistake in them. Open the note in source mode, where Obsidian shows what's wrong", draft ? 'draft' : 'published', url);
 		forget(app, file.path);
 	} catch (error) {
 		throw new PublishError(`${file.basename} is on your site, at ${url}, but its address couldn't be written into the note: ${error instanceof Error ? error.message : String(error)}. Put the address in the note's ${POST_PROPERTY} property yourself. Publishing again without it would make a second post.`);
@@ -377,6 +384,8 @@ export async function withdraw(context: Context, file: TFile, back: boolean): Pr
 	if (url === null) throw new PublishError(`${file.basename} isn't published. It has no ${POST_PROPERTY} property.`);
 	const refused = refusal(back ? 'restore' : 'withdraw', statusOf(context.app.metadataCache.getFileCache(file)?.frontmatter), file.basename);
 	if (refused !== null) throw new PublishError(refused);
+	await checkProperties(context, file, back ? 'restore' : 'withdraw');
+	const host = siteHost(context.settings.site);
 	// Asking the site comes before any dialog, so it says so: it can take a
 	// moment, and a command that shows nothing looks like one that didn't run.
 	const { target, draft } = await showing(`Asking your site about ${file.basename}…`, async () => {
@@ -392,7 +401,7 @@ export async function withdraw(context: Context, file: TFile, back: boolean): Pr
 		);
 		if (!yes) return;
 		await showing(`Discarding the draft of ${file.basename}…`, () => post(target, actionBody('delete', url)));
-		await record(context, file, 'unpublished', null);
+		await record(context, file, notRecorded(file.basename, host, 'discard'), 'unpublished', null);
 		new Notice(`Discarded the draft of ${file.basename}.`, 10000);
 		return;
 	}
@@ -413,7 +422,7 @@ export async function withdraw(context: Context, file: TFile, back: boolean): Pr
 	await showing(back ? `Restoring ${file.basename}…` : `Withdrawing ${file.basename}…`, () =>
 		post(target, actionBody(back ? 'undelete' : 'delete', url, reason)),
 	);
-	await record(context, file, back ? 'published' : 'withdrawn');
+	await record(context, file, notRecorded(file.basename, host, back ? 'restore' : 'withdraw'), back ? 'published' : 'withdrawn');
 	new Notice(`${back ? 'Restored' : 'Withdrew'} ${file.basename}. ${SHOWS_LATER}`, 10000);
 }
 
@@ -506,7 +515,7 @@ async function relink(context: Context, file: TFile, host: string): Promise<void
 		throw new PublishError(`There's no post at ${url}, or ${host} didn't show it. Open the address in a browser to check it, then try again.`);
 	}
 	const draft = await isDraft(await site(context), url);
-	await record(context, file, draft ? 'draft' : 'published', url);
+	await record(context, file, brokenProperties(file.basename, 'link'), draft ? 'draft' : 'published', url);
 	forget(app, file.path);
 	new Notice(`${file.basename} knows its post again, at ${url}. Publish it again to update the post with what's in the note.`, 10000);
 }
@@ -576,13 +585,21 @@ export function noteDeleted(app: App, path: string): void {
 	forget(app, path);
 }
 
-/** Write where the note's post stands, and its address: a new one, or null to forget it. */
-function record(context: Context, file: TFile, status: PostStatus, url?: string | null): Promise<void> {
-	return writeProperties(context, file, (frontmatter) => {
-		if (url === null) delete frontmatter[POST_PROPERTY];
-		else if (url !== undefined) frontmatter[POST_PROPERTY] = url;
-		frontmatter[STATUS_PROPERTY] = status;
-	});
+/**
+ * Write where the note's post stands, and its address: a new one, or null to
+ * forget it. `broken` is said when the note's properties have a mistake in them.
+ */
+function record(context: Context, file: TFile, broken: string, status: PostStatus, url?: string | null): Promise<void> {
+	return writeProperties(
+		context,
+		file,
+		(frontmatter) => {
+			if (url === null) delete frontmatter[POST_PROPERTY];
+			else if (url !== undefined) frontmatter[POST_PROPERTY] = url;
+			frontmatter[STATUS_PROPERTY] = status;
+		},
+		broken,
+	);
 }
 
 /**
@@ -593,13 +610,47 @@ function record(context: Context, file: TFile, status: PostStatus, url?: string 
  * under it makes Obsidian merge the two, and a merge of two edited
  * properties blocks once left a note with two of them. Saved first, the
  * editor and the file agree, and there is nothing to merge.
+ *
+ * Obsidian can't change properties with a mistake in them, and then `broken`
+ * is said. Each command checks them first (`checkProperties`), so this is for
+ * a mistake typed while the command ran.
  */
-export async function writeProperties(context: Context, file: TFile, change: (frontmatter: Record<string, unknown>) => void): Promise<void> {
+export async function writeProperties(context: Context, file: TFile, change: (frontmatter: Record<string, unknown>) => void, broken: string): Promise<void> {
 	const { app } = context;
 	for (const leaf of app.workspace.getLeavesOfType('markdown')) {
 		if (leaf.view instanceof MarkdownView && leaf.view.file === file) await leaf.view.save();
 	}
-	await app.fileManager.processFrontMatter(file, change);
+	try {
+		await app.fileManager.processFrontMatter(file, change);
+	} catch (error) {
+		if (!(await propertiesRead(app, file))) throw new PublishError(broken);
+		throw error;
+	}
+}
+
+/**
+ * Stop before anything is asked or sent when the note's properties have a
+ * mistake in them: the command ends by writing into them, which Obsidian
+ * can't do then.
+ */
+export async function checkProperties(context: Context, file: TFile, change: Change): Promise<void> {
+	if (!(await propertiesRead(context.app, file))) throw new PublishError(brokenProperties(file.basename, change));
+}
+
+/**
+ * Whether the note's properties are valid YAML. From the editor when the note
+ * is open in one, and found by the core's `splitFrontmatter`, as the post
+ * finds them.
+ */
+async function propertiesRead(app: App, file: TFile): Promise<boolean> {
+	const { yaml } = splitFrontmatter(await noteText(app, file));
+	if (yaml === null) return true;
+	try {
+		parseYaml(yaml);
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /**

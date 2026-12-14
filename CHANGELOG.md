@@ -8,6 +8,16 @@ breaking is in [Compatibility](docs/compatibility.md).
 - A note whose properties have a mistake in them is said to have one, in the
   words Due Credit and Take the Floor use. Before, In the Open said its
   properties couldn't be read.
+- Publishing, withdrawing, restoring and **Set categories** check the note's
+  properties before they ask you anything or send anything to your site.
+  Before, publishing could ask for a summary it then couldn't save, and
+  withdrawing could withdraw the post on your site and then fail to say so in
+  the note, with only Obsidian's own error to go by. When the properties break
+  while a command runs, the message says what your site did and what to set
+  in the note.
+- **New post** says when the post template's properties have a mistake in
+  them, or when the title doesn't fit in them, before it makes the note.
+  Before, it made the note and then failed with Obsidian's own error.
 - A **Citation style** saved as a path with a folder in it, like
   `Styles/journal.csl`, is found in your vault, the way a **Bibliography**
   path is. Before, In the Open looked for it in Obsidian's own folder, and

@@ -29,6 +29,48 @@ export function refusal(action: Action, status: PostStatus | null, name: string)
 	return null;
 }
 
+/** What a command does to a note's properties: an action on its post, setting its categories, or linking it to a post it lost track of. */
+export type Change = Action | 'categories' | 'link';
+
+const CHANGES: Record<Change, string> = {
+	publish: 'publish it',
+	draft: 'publish it',
+	withdraw: 'withdraw it',
+	restore: 'restore it',
+	categories: 'set its categories',
+	link: 'link it to its post',
+};
+
+/**
+ * Why `change` can't be made to the note called `name`, whose properties
+ * Obsidian can't read. Said before anything is asked or sent, since the
+ * command ends by writing into them.
+ */
+export function brokenProperties(name: string, change: Change): string {
+	return `The properties of ${name} have a mistake in them, so In the Open can't ${CHANGES[change]}. Open the note in source mode, where Obsidian shows what's wrong.`;
+}
+
+/** What the site did to a post before its note was to say so: an update is published, or kept a draft. */
+export type Done = 'publish' | 'draft' | 'withdraw' | 'restore' | 'discard';
+
+/**
+ * The site at `host` did `done` to the post of the note called `name`, and the
+ * note couldn't be changed to say so, because its properties broke in the
+ * meantime. What to write into them by hand, once they're fixed, so the note
+ * and the site agree again.
+ */
+export function notRecorded(name: string, host: string, done: Done): string {
+	const did = { publish: `published ${name}`, draft: `took the draft of ${name}`, withdraw: `withdrew ${name}`, restore: `restored ${name}`, discard: `discarded the draft of ${name}` }[done];
+	const set = {
+		publish: `set its ${STATUS_PROPERTY} property to published`,
+		draft: `set its ${STATUS_PROPERTY} property to draft`,
+		withdraw: `set its ${STATUS_PROPERTY} property to withdrawn`,
+		restore: `set its ${STATUS_PROPERTY} property to published`,
+		discard: `remove its ${POST_PROPERTY} property and set its ${STATUS_PROPERTY} property to unpublished`,
+	}[done];
+	return `${host} ${did}, but the note couldn't be changed to say so, because its properties have a mistake in them. Open the note in source mode, where Obsidian shows what's wrong. Once it's fixed, ${set}.`;
+}
+
 /**
  * The next step for a post that stands at `status`, as its title bar offers
  * it: an unpublished post goes up as a draft, and a draft is published. A

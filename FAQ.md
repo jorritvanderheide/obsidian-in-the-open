@@ -164,9 +164,10 @@ the note's `published-url` property before you publish it again.
 ### "… is on your site, at …, but its address couldn't be written into the note: …"
 
 The post was published, but writing its address into the note failed, for
-example because the note was moved or its properties can't be read. Put the
-address from the message in the note's `published-url` property before you
-publish it again. Otherwise, publishing makes a second post.
+example because the note was moved or its properties have a mistake in them.
+Fix a mistake in the properties first, in source mode, where Obsidian shows what's wrong.
+Then put the address from the message in the note's `published-url` property
+before you publish it again. Otherwise, publishing makes a second post.
 
 ### "… doesn't say that it takes drafts, so In the Open didn't send this one. …"
 
@@ -265,6 +266,37 @@ this note, by hand or by another tool. Publishing the note again would replace
 that change, so In the Open asks first. **Replace it** sends the note as it
 is. To keep the change, copy it into the note first, then publish. Not every
 site keeps track of this. One that doesn't is simply updated.
+
+### "The properties of … have a mistake in them, so In the Open can't …"
+
+Something in the note's properties can't be read, like a quote that isn't
+closed. Open the note in source mode, where Obsidian shows what's wrong, and
+fix it. Publishing, withdrawing, restoring and **Set categories** all end by
+writing into the note's properties. That's why In the Open stops before it
+asks you anything or sends anything to your site.
+
+### "…, but the note couldn't be changed to say so, because its properties have a mistake in them. …"
+
+Your site did what you asked: it published, withdrew or restored the post, or
+discarded the draft. Then the note's properties got a mistake in them before
+In the Open could write the post's new status into them. Open the note in
+source mode, where Obsidian shows what's wrong, and fix it. Then change the
+properties the message names yourself, so the note and your site agree again.
+
+### "The properties of the post template have a mistake in them, so In the Open can't make a post from it. …"
+
+**New post** makes its note from `Post.md` in the template folder, and marks
+it as a post in its properties. Something in the template's properties can't
+be read, like a quote that isn't closed. Open the template in source mode,
+where Obsidian shows what's wrong, and fix it. The path at the end of the
+message says where the template is.
+
+### "The title "…" doesn't fit in the properties of the post template as {{title}} stands there. …"
+
+Your template fills in the title in its properties, as `title: {{title}}`,
+and the title has something in it that the properties can't take as it is,
+like a colon in "NixOS: a quiet revolution". Put quotes around it in the
+template, as `title: "{{title}}"`, and run **New post** again.
 
 ## Other
 

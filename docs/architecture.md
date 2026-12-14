@@ -26,12 +26,12 @@ Obsidian.
 | `src/core/post.ts` | A post in pandoc's terms: the properties it takes (`postProperties`: the summary, the categories and the slug), the metadata pandoc gets (`postMetadata`: the title, the language and, as HTML, the reference list's heading), pandoc's arguments for Markdown or HTML (`postArgs`, on the core's `readingArgs` and `citingArgs`), the references `post-references.lua` writes (`readReferences`), and the links to notes of your own (`ownNote`) without a post here (`unpublished`). Pure, with a test named after it; some of its tests make posts through a real pandoc. |
 | `pandoc/post-references.lua` | Takes the reference list out of a Markdown post, after citeproc, and writes each entry as JSON, for the references extension. Bundled as text, and written out by the core's `withFiles` as one of In the Open's own files. |
 | `src/core/micropub.ts` | Micropub as In the Open speaks it: finding the endpoint, `q=config` and `q=source`, the requests' bodies, an answer's error, images and their upload, whether an address is on your site, and whether a post goes out as Markdown or HTML. Pure, with a test named after it. |
-| `src/core/status.ts` | Where a note's post stands and its address, from its `published-url` and `post-status`, its next step in the title bar, which posts another post may link to, and when a send makes a note public. Pure, with a test named after it. |
+| `src/core/status.ts` | Where a note's post stands and its address, from its `published-url` and `post-status`, its next step in the title bar, which posts another post may link to, when a send makes a note public, and what a command says when the note's properties have a mistake in them, before it starts (`brokenProperties`) or after the site acted (`notRecorded`). Pure, with a test named after it. |
 | `src/core/links.ts` | Which published posts link to a note, to update once it has a post. Pure, with a test named after it. |
 | `src/core/uploads.ts` | The images uploaded, for each site, by a fingerprint of their content, so an image the site has already isn't uploaded again. Pure, with a test named after it. |
 | `src/core/sending.ts` | The new posts sent without hearing back, by their note's path, until the note has the post's address. Pure, with a test named after it. |
 | `src/core/steps.ts` | What publishing does next: whether a send may go, whether to compare and what to do when nothing changed, whether to ask what kind of update it is, the status the request sets, whether to say what the post won't show as Obsidian does, and the notices and questions those lead to. Pure, with a test named after it. |
-| `src/core/template.ts` | The post template the plugin ships, and filling in its title. Pure, with a test named after it. |
+| `src/core/template.ts` | The post template the plugin ships, filling in its title, and whether its properties still read once it is filled in (`templateRefusal`). Pure, with a test named after it. |
 | `src/http.ts` | What goes over the wire: Node's `https`, which never follows a redirect with the token. |
 | `src/site.ts` | A site: its endpoint and what it takes, and the requests that carry the token, telling a request the site turned down from a server's own error. |
 | `src/commands/publish.ts` | Publishing a note, as a draft or not, updating it, withdrawing and restoring it, discarding a draft, and asking which posts that link to a newly public note to update. |
@@ -53,7 +53,9 @@ decide nothing.
    (`siteHost`), the bibliography has to be a `.bib` (`isBibFile`) that
    exists, and the citation style has to exist. The
    command has to fit where the post stands (`refusal`): a withdrawn post is
-   restored before it's updated. One send at a time for each note.
+   restored before it's updated. The note's properties have to read
+   (`checkProperties`), since publishing ends by writing into them. One send
+   at a time for each note.
    A note without a summary is asked for one, which goes in the note.
 2. **Ask the site what it takes.** Its home page names its Micropub endpoint
    (a `Link` header or a `<link rel="micropub">`), followed through redirects
