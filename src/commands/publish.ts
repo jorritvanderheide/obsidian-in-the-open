@@ -505,8 +505,9 @@ async function relink(context: Context, file: TFile, host: string): Promise<void
 	if (answer === null) return;
 	const url = answer.trim();
 	if (!onSite(url, settings.site)) throw new PublishError(`${url} isn't an address on ${host}. Paste the address of the post on your site, starting with ${settings.site}/.`);
-	const page = await showing(`Looking for ${file.basename} on ${host}…`, () => send(url).catch(() => null));
-	if (page?.status !== 200) throw new PublishError(`There's no post at ${url}, or ${host} didn't show it. Open the address in a browser to check it, then try again.`);
+	if (!(await showing(`Looking for ${file.basename} on ${host}…`, () => shows(url)))) {
+		throw new PublishError(`There's no post at ${url}, or ${host} didn't show it. Open the address in a browser to check it, then try again.`);
+	}
 	const draft = await isDraft(await site(context), url);
 	await record(context, file, draft ? 'draft' : 'published', url);
 	forget(app, file.path);
@@ -524,6 +525,11 @@ function keepUploads(app: App, uploads: Uploads): void {
 	app.saveLocalStorage(UPLOADS, Object.keys(uploads).length > 0 ? uploads : null);
 }
 
+/** Whether the address shows a page: an answer of 200. A request that fails is a no. */
+async function shows(url: string): Promise<boolean> {
+	return (await send(url).catch(() => null))?.status === 200;
+}
+
 /** A fingerprint of a file's content: two files alike have the same one. */
 function fingerprint(data: Uint8Array): string {
 	return createHash('sha256').update(data).digest('hex');
@@ -539,8 +545,7 @@ async function siteHas(app: App, site: string, fingerprints: Map<string, string>
 	for (const [path, print] of fingerprints) {
 		const address = uploadedTo(uploadsOf(app), site, print);
 		if (address === null) continue;
-		const answer = await send(address).catch(() => null);
-		if (answer?.status === 200) known.set(path, address);
+		if (await shows(address)) known.set(path, address);
 		else keepUploads(app, withoutUpload(uploadsOf(app), site, print));
 	}
 	return known;
@@ -613,8 +618,7 @@ async function waitForIt(name: string, url: string, draft: boolean): Promise<voi
 	try {
 		while (Date.now() < until) {
 			await new Promise((resolve) => window.setTimeout(resolve, 5000));
-			const answer = await send(url).catch(() => null);
-			if (answer?.status === 200) {
+			if (await shows(url)) {
 				live(name, url, draft);
 				return;
 			}
