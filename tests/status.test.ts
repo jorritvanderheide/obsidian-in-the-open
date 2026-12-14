@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { goesPublic, linkable, refusal, statusOf } from '../src/core/status';
+import { addressOf, goesPublic, linkable, refusal, statusOf } from '../src/core/status';
 
 describe('statusOf', () => {
 	it('knows a note that is no post', () => {
@@ -64,5 +64,18 @@ describe('goesPublic', () => {
 		expect(goesPublic(false, false, true)).toBe(false);
 		expect(goesPublic(true, true, true)).toBe(false);
 		expect(goesPublic(true, false, false)).toBe(false);
+	});
+});
+
+describe('addressOf', () => {
+	it("is the post's address, trimmed", () => {
+		expect(addressOf({ 'published-url': ' https://bw20.nl/log/a/ ' })).toBe('https://bw20.nl/log/a/');
+	});
+
+	it('is null without one, or with one that is empty or not text', () => {
+		expect(addressOf(undefined)).toBeNull();
+		expect(addressOf({ 'post-status': 'draft' })).toBeNull();
+		expect(addressOf({ 'published-url': ' ' })).toBeNull();
+		expect(addressOf({ 'published-url': 3 })).toBeNull();
 	});
 });

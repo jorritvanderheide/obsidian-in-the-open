@@ -56,9 +56,13 @@ export function goesPublic(existing: boolean, wasDraft: boolean, draft: boolean)
  * published before there was a status, it is published.
  */
 export function statusOf(frontmatter: Record<string, unknown> | undefined): PostStatus | null {
-	const url = frontmatter?.[POST_PROPERTY];
 	const status = frontmatter?.[STATUS_PROPERTY];
-	const hasUrl = typeof url === 'string' && url.trim() !== '';
-	if (!hasUrl) return status === undefined ? null : 'unpublished';
+	if (addressOf(frontmatter) === null) return status === undefined ? null : 'unpublished';
 	return STATUSES.includes(status as PostStatus) && status !== 'unpublished' ? (status as PostStatus) : 'published';
+}
+
+/** The address of the note's post, trimmed, or null when it has none. */
+export function addressOf(frontmatter: Record<string, unknown> | undefined): string | null {
+	const url = frontmatter?.[POST_PROPERTY];
+	return typeof url === 'string' && url.trim() !== '' ? url.trim() : null;
 }

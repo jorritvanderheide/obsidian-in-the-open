@@ -45,7 +45,7 @@ import { linkingPosts } from '../core/links';
 import { forgotten, moved, readSending, sent, type Sending } from '../core/sending';
 import { readUploads, uploadedTo, withoutUpload, withUpload, type Uploads } from '../core/uploads';
 import { asksWhatKind, changes, draftOnSite, draftRefusal, imageRefusal, saysUnshown, sentStatus, UNSHOWN, unshownList, updatedNotice, updateSummary, whenUnchanged, type Send } from '../core/steps';
-import { goesPublic, linkable, POST_PROPERTY, refusal, STATUS_PROPERTY, statusOf, type PostStatus } from '../core/status';
+import { addressOf, goesPublic, linkable, POST_PROPERTY, refusal, STATUS_PROPERTY, statusOf, type PostStatus } from '../core/status';
 import type { Context } from '../context';
 
 /** How long a new post may take to go live before In the Open stops waiting. */
@@ -64,8 +64,7 @@ export async function site(context: Context): Promise<Site> {
 
 /** The address of the note's post, or null when it has none. */
 export function postOf(context: Context, file: TFile): string | null {
-	const value: unknown = context.app.metadataCache.getFileCache(file)?.frontmatter?.[POST_PROPERTY];
-	return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+	return addressOf(context.app.metadataCache.getFileCache(file)?.frontmatter);
 }
 
 /**
