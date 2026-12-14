@@ -14,11 +14,11 @@ library In the Open shares with its sibling plugins and bundles into
 formatted (`citingArgs`), what cites and the check before publishing
 (`checkArgs`, `runCheck`, `lostCitations`, `lostDialog`), links to published
 notes (`linkPosts`), what a post won't show as Obsidian does (`unshown`), the
-bibliography's keys (`bibEntries`), Zotero's styles (`installedStyles`,
+bibliography's keys (`bibliographyKeys`), Zotero's styles (`installedStyles`,
 `styleChoices`), and running the pandoc you installed (`pandocFor`). What
-only In the Open decides is in its own
-`src/core/`, pure and tested: what makes a note a post, its settings and
-Micropub. The rest wires the two to Obsidian.
+only In the Open decides is in its own `src/core/`, pure and tested: what
+makes a note a post, its settings and Micropub. The rest wires the two to
+Obsidian.
 
 | Path | What it holds |
 | --- | --- |
@@ -64,21 +64,22 @@ decide nothing.
    categories, `q=category` gives the site's: a new one is asked about. The
    token comes from Obsidian's keychain, and goes only over https, never
    through a redirect.
-3. **Read the note**, from the editor when it's open, and **prepare** it with
-   the core (`prepare`, with `postMetadata`). The vault it's given reads no
-   note, so an embedded note stays out of the post. A link to a note with a
-   post on this site goes to the post (`linkPosts`).
+3. **Read the note**, from an editor it's open in (`noteText`), and
+   **prepare** it with the core (`prepare`, with `postMetadata`). The vault
+   it's given reads no note, so an embedded note stays out of the post. A
+   link to a note with a post on this site goes to the post (`linkPosts`).
 4. **Find pandoc:** the one the **Pandoc** setting names, asked its version
    (the core's `pandocFor`). One too old is refused, and an old one's notice
    is shown on every publish.
 5. **Check the links.** In the Open reads the bibliography's keys
-   (`bibEntries`) and hands them to the filter, and pandoc runs once with the
-   core's `checkArgs` (`runCheck`). The filter's report gives the papers the
-   bibliography lacks and the links to no note (`lostCitations`), and the
-   links to notes without a post here (`unpublished`). They're confirmed, the
-   lost citations in the core's words (`lostDialog`), each missing key with
-   the one it most likely became. On a first send, what the post won't show
-   as Obsidian does is confirmed too (`unshown`, `saysUnshown`).
+   (`bibliographyKeys`) and hands them to the filter, and pandoc runs once
+   with the core's `checkArgs` (`runCheck`). The filter's report gives the
+   papers the bibliography lacks and the links to no note (`lostCitations`),
+   and the links to notes without a post here (`unpublished`). They're
+   confirmed, the lost citations in the core's words (`lostDialog`), each
+   missing key with the one it most likely became. On a first send, what the
+   post won't show as Obsidian does is confirmed too (`unshown`,
+   `saysUnshown`).
 6. **Check the images:** each needs alt text, and is a PNG or a JPEG.
 7. **Run pandoc** with `postArgs`, from a temporary folder, with a
    placeholder for each image, and read the post and, as Markdown, its

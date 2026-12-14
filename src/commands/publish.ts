@@ -4,24 +4,26 @@ import { createHash } from 'crypto';
 import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { homedir } from 'os';
-import path, { basename, dirname, join } from 'path';
+import { basename, join } from 'path';
 import { FileSystemAdapter, MarkdownView, Notice, parseYaml, type App, type TFile } from 'obsidian';
 import {
-	bibEntries,
+	bibliographyKeys,
 	checkArgs,
 	goesIn,
+	hardLineBreaks,
 	isBibFile,
-	lineBreaks,
 	linkPosts,
 	lostCitations,
 	lostDialog,
 	missingBibliography,
 	missingStyle,
 	notBibFile,
+	noteText,
 	noteStyle,
 	obsidianVault,
 	pandocFor,
 	prepare,
+	resourcePath,
 	runCheck,
 	settingPath,
 	splitFrontmatter,
@@ -113,10 +115,9 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	if (refusedDraft !== null) throw new PublishError(refusedDraft);
 	const format: Format = postFormat(target.config);
 
-	// The editor rather than the file when the note is open, since the file
-	// can be a couple of seconds behind what you just typed.
-	const view = app.workspace.getActiveViewOfType(MarkdownView);
-	const text = view?.file === file ? view.editor.getValue() : await app.vault.read(file);
+	// The editor's text when the note is open in one, since the file can be a
+	// couple of seconds behind what you just typed.
+	const text = await noteText(app, file);
 	// Embedded notes stay out of a post, and are listed below: a note you
 	// embed may be one you never meant for the web. So the vault reads none.
 	const vaultSeen = obsidianVault({ metadataCache: app.metadataCache, adapter }, file.path, (yaml) => {
@@ -145,28 +146,8 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	const pandoc = await pandocFor(settings.pandocPath, vault, SETTINGS_TAB);
 	// Every time, for a pandoc that turns some citations into text.
 	if (pandoc.notice) new Notice(pandoc.notice, 0);
-	let appConfig: unknown = null;
-	try {
-		appConfig = JSON.parse(await adapter.read(`${app.vault.configDir}/app.json`));
-	} catch {
-		// No app.json, or one that does not parse: Obsidian's defaults.
-	}
-	const reading = {
-		bibliography,
-		resourcePath: [vault, dirname(adapter.getFullPath(file.path))].join(path.delimiter),
-		hardLineBreaks: lineBreaks(appConfig),
-	};
-	// The keys, for the filter, read here: in Lua it would open the file by its
-	// bytes, which on Windows can miss one under a user folder like Jörg's.
-	let keys: string[] | undefined;
-	if (bibliography !== null) {
-		try {
-			keys = bibEntries(await readFile(bibliography, 'utf8')).map((entry) => entry.key);
-		} catch {
-			throw new PublishError(`In the Open couldn't read the bibliography at ${bibliography}. Check that the file is there and that you can open it.`);
-		}
-	}
-	const files = { ...prepared, bibliographyKeys: keys };
+	const reading = { bibliography, resourcePath: resourcePath(adapter, file), hardLineBreaks: await hardLineBreaks(app) };
+	const files = { ...prepared, bibliographyKeys: await bibliographyKeys(bibliography === null ? [] : [bibliography], 'In the Open') };
 	const own = { 'post-references.lua': postReferences };
 
 	// What pandoc turns into words, as the filter itself reports it: citations

@@ -22,6 +22,10 @@ breaking is in [Compatibility](docs/compatibility.md).
   links to no note the list says how a link usually ends up there. Before,
   it spoke of a single link as "these", and said a lost citation would show
   as a plain name.
+- A note you publish from the file menu while it's open in another pane
+  goes out as that pane shows it. Before, only the note you were in was
+  read from its editor, and the file could be a couple of seconds behind
+  what you had just typed.
 
 ## 2.2.0
 
