@@ -175,7 +175,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 			throw new PublishError(`The properties of ${file.basename} can't be read, so it can't be published. Open the note in source mode, where Obsidian shows what's wrong with them.`);
 		}
 	});
-	const lookup: Vault = { resolve: (linkpath, from) => vaultSeen.resolve(linkpath, from), parseYaml: (yaml) => vaultSeen.parseYaml(yaml) };
+	const lookup: Vault = { ...vaultSeen, read: undefined };
 	// Only a post on this site: a note published somewhere else is a note
 	// without a post here.
 	const linkedPost = (linkpath: string) => {
