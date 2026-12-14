@@ -3,9 +3,10 @@
 // draft to be published; a published post has no step left, so its pill is
 // all there is. Clicking the pill opens what else can be done with it.
 //
-// Wiring only: where a post stands is core/status.ts's to say.
+// Wiring only: where a post stands, and its next step, are core/status.ts's
+// to say.
 import { MarkdownView, Menu, setIcon, type App, type TFile } from 'obsidian';
-import { POST_PROPERTY, statusOf, type PostStatus } from '../core/status';
+import { nextStep, POST_PROPERTY, statusOf, type PostStatus } from '../core/status';
 
 const PILL = 'in-the-open-status';
 const STEP = 'in-the-open-step';
@@ -63,10 +64,10 @@ function decorateOne(app: App, actions: Actions, view: MarkdownView): void {
 	// made last, is leftmost, and reads before the step.
 	const step = ensure(view, STEP, 'send', 'Publish', () => {
 		const note = current();
-		if (note?.status === 'unpublished') actions.publish(note.file, true);
-		else if (note?.status === 'draft') actions.publish(note.file, false);
+		const next = note === null ? null : nextStep(note.status);
+		if (note !== null && next !== null) actions.publish(note.file, next === 'draft');
 	});
-	const next = now === null || actions.busy(now.file) ? null : now.status === 'unpublished' ? 'draft' : now.status === 'draft' ? 'publish' : null;
+	const next = now === null || actions.busy(now.file) ? null : nextStep(now.status);
 	if (next !== null) {
 		step.empty();
 		setIcon(step, next === 'draft' ? 'file-up' : 'send');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressOf, goesPublic, linkable, refusal, statusOf } from '../src/core/status';
+import { addressOf, goesPublic, linkable, nextStep, refusal, statusOf } from '../src/core/status';
 
 describe('statusOf', () => {
 	it('knows a note that is no post', () => {
@@ -77,5 +77,17 @@ describe('addressOf', () => {
 		expect(addressOf({ 'post-status': 'draft' })).toBeNull();
 		expect(addressOf({ 'published-url': ' ' })).toBeNull();
 		expect(addressOf({ 'published-url': 3 })).toBeNull();
+	});
+});
+
+describe('nextStep', () => {
+	it('sends an unpublished post as a draft, and publishes a draft', () => {
+		expect(nextStep('unpublished')).toBe('draft');
+		expect(nextStep('draft')).toBe('publish');
+	});
+
+	it('has no step left for a published or withdrawn post', () => {
+		expect(nextStep('published')).toBeNull();
+		expect(nextStep('withdrawn')).toBeNull();
 	});
 });

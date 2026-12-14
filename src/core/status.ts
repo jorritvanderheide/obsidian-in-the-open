@@ -30,6 +30,15 @@ export function refusal(action: Action, status: PostStatus | null, name: string)
 }
 
 /**
+ * The next step for a post that stands at `status`, as its title bar offers
+ * it: an unpublished post goes up as a draft, and a draft is published. A
+ * published or withdrawn post has no step left.
+ */
+export function nextStep(status: PostStatus): 'draft' | 'publish' | null {
+	return status === 'unpublished' ? 'draft' : status === 'draft' ? 'publish' : null;
+}
+
+/**
  * Whether another post may link to a post that stands at `status`. A draft's
  * address is only for whoever has it, so a link to a draft goes out as its
  * words until the draft is published. A withdrawn post's address keeps
