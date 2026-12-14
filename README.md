@@ -370,7 +370,7 @@ quotes a passage from a paper, with a citation that In the Open publishes.
 ### 10.2 Due Credit
 
 [Due Credit](https://community.obsidian.md/plugins/due-credit) exports a note
-to Word, PDF, Markdown or LaTeX with pandoc, and turns your links into real
+to Word, PDF or Markdown with pandoc, and turns your links into real
 citations. Its **Insert citation** picks a paper from your bibliography and
 writes the link that In the Open publishes as a citation.
 Both plugins read a note with the same code, so a note reads the same on your
