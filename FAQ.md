@@ -139,6 +139,14 @@ the list has only Chicago author-date, pandoc's own style, and **Another .csl
 file…**. Choose that, at the end of the list, and pick the style in the `styles`
 folder of your Zotero data folder.
 
+### "In the Open couldn't read the citation style. Check that you can open the file, or choose another style in Settings → In the Open → Citation style. (…)"
+
+The style chosen under **Citation style** is there, but In the Open couldn't
+open it. Usually your user account isn't allowed to read it, or the path
+points at a folder. The path and what your system said are at the end, in
+brackets. Check that you can open the file in a text editor, or pick the style
+again with **Another .csl file…**.
+
 ## Publishing
 
 ### "… is withdrawn. Restore it first, then publish it again to update it."
@@ -246,6 +254,14 @@ Every image you publish needs alt text. A reader who can't see the image, or
 whose browser doesn't load it, gets those words instead. Write them after a
 `|` in the embed, like `![[bed.png|A raised bed in March]]`, and publish
 again.
+
+### "In the Open couldn't read the image …. Check that you can open the file, then try again. (…)"
+
+An image in your note is in the vault, but In the Open couldn't open its file
+to send it to your site. Usually another program has it locked, or your user
+account isn't allowed to read it. The path and what your system said are at
+the end, in brackets. Check that you can open the image outside Obsidian, then
+publish again. The post itself wasn't sent.
 
 ### "The connection to … broke off while it was answering, so your site may have done what you asked already. …"
 

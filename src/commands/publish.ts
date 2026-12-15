@@ -136,7 +136,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 		const url = dest && linkable(statusOf(app.metadataCache.getFileCache(dest)?.frontmatter)) ? postOf(context, dest) : null;
 		return url !== null && onSite(url, settings.site) ? url : null;
 	};
-	const notes = csl !== null && noteStyle(await readFile(csl, 'utf8'));
+	const notes = csl !== null && noteStyle(await styleText(csl));
 	const prepared = prepare(text, lookup, {
 		keyProperty: settings.keyProperty,
 		metadata: (frontmatter, title) => postMetadata(frontmatter, title, file.basename, notes, format),
@@ -172,7 +172,7 @@ export async function publish(context: Context, file: TFile, draft: boolean): Pr
 	// to go. Until then a placeholder stands in for it, which the comparison
 	// ignores.
 	const fingerprints = new Map<string, string>();
-	for (const { path } of pictures) if (!fingerprints.has(path)) fingerprints.set(path, fingerprint(await readFile(path)));
+	for (const { path } of pictures) if (!fingerprints.has(path)) fingerprints.set(path, fingerprint(await imageData(path)));
 	const upAlready = await siteHas(app, settings.site, fingerprints);
 	const stand = new Map([...placeholders(pictures)].filter(([path]) => !upAlready.has(path)));
 	let body: Post = await showing(`Preparing ${file.basename}…`, async () => {
@@ -295,6 +295,29 @@ async function summaryOf(context: Context, file: TFile): Promise<string | null> 
 	return answer;
 }
 
+// Failing to read the style or an image is not a bug: the file is locked,
+// can't be read, or is a folder.
+
+/** The citation style's file. */
+async function styleText(csl: string): Promise<string> {
+	try {
+		return await readFile(csl, 'utf8');
+	} catch (error) {
+		const why = error instanceof Error ? error.message : String(error);
+		throw new PublishError(`In the Open couldn't read the citation style. Check that you can open the file, or choose another style in ${SETTINGS_TAB} → Citation style. (${csl}: ${why})`);
+	}
+}
+
+/** An image's file, for its fingerprint and its upload. */
+async function imageData(path: string): Promise<Buffer> {
+	try {
+		return await readFile(path);
+	} catch (error) {
+		const why = error instanceof Error ? error.message : String(error);
+		throw new PublishError(`In the Open couldn't read the image ${basename(path)}. Check that you can open the file, then try again. (${path}: ${why})`);
+	}
+}
+
 /**
  * Upload each image that stands in the post as a placeholder, and give the
  * address each went to, by its path.
@@ -305,7 +328,7 @@ async function uploadImages(context: Context, target: Site, stand: Map<string, s
 	return showing(`Uploading ${stand.size === 1 ? 'an image' : `${stand.size} images`}…`, async () => {
 		const uploaded = new Map<string, string>();
 		for (const path of stand.keys()) {
-			const data = await readFile(path);
+			const data = await imageData(path);
 			const address = await upload(target, media ?? '', (boundary) => multipart(basename(path), imageType(path) ?? '', data, boundary));
 			uploaded.set(path, address);
 			// Remembered at once, so an image that went up isn't sent again, even if the post fails.

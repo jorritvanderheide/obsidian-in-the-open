@@ -3,6 +3,11 @@
 What changed in each release of In the Open, newest first. What counts as
 breaking is in [Compatibility](docs/compatibility.md).
 
+## Unreleased
+
+- When In the Open can't read the citation style or an image in your note, it
+  says so, and what to do. Before, it said this was a bug.
+
 ## 2.3.0
 
 - A note whose properties have a mistake in them is said to have one, in the
