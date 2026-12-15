@@ -5,7 +5,7 @@
 Works well with [Paper Trail](https://community.obsidian.md/plugins/paper-trail),
 which turns your Zotero library into a reading queue, with a note for each
 paper, and [Due Credit](https://community.obsidian.md/plugins/due-credit), which
-exports a note to Word, PDF, Markdown or LaTeX with its links turned into real
+exports a note to Word, PDF or Markdown with its links turned into real
 citations. See [Works well with](#10-works-well-with).
 
 <br/>
