@@ -156,6 +156,11 @@ describe('images', () => {
 		]);
 	});
 
+	// It goes out as written, and has nothing to upload.
+	it('leaves out an image on the web', () => {
+		expect(images('![A](<https://x.org/a.png>) ![B](<C:/v/b.png>)')).toEqual([{ alt: 'B', path: 'C:/v/b.png' }]);
+	});
+
 	it('swaps an image\'s file for its address', () => {
 		expect(withAddresses(note, new Map([['C:/v/bed.png', 'https://bw20.nl/micropub/media/abc.png']]))).toBe(
 			'One ![A bed](<https://bw20.nl/micropub/media/abc.png>) and ![](</v/no alt.jpg>){width=300px}, ![A bed](<https://bw20.nl/micropub/media/abc.png>) again.',

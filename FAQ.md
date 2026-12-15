@@ -255,6 +255,13 @@ whose browser doesn't load it, gets those words instead. Write them after a
 `|` in the embed, like `![[bed.png|A raised bed in March]]`, and publish
 again.
 
+### "Obsidian can't find … in your vault, so In the Open can't send it. Check the image's name in the note, or embed it again with ![[…]]."
+
+The note has an image Obsidian can't find, so there's no file to upload. Usually the name in the
+note has a typo, or the image was moved or renamed outside Obsidian. Nothing has been sent. Check
+the name, or delete the image from the note and embed it again with `![[`, which offers the images
+in your vault.
+
 ### "In the Open couldn't read the image …. Check that you can open the file, then try again. (…)"
 
 An image in your note is in the vault, but In the Open couldn't open its file

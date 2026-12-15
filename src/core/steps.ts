@@ -48,6 +48,13 @@ function fileName(path: string): string {
  * text, has to be PNG or JPEG, and needs a site that takes uploads.
  */
 export function imageRefusal(pictures: Image[], host: string, mediaEndpoint: string | null): string | null {
+	// The core writes an image Obsidian found as its full path on disk, and
+	// leaves one it couldn't find as it was written, a name and no more.
+	const lost = pictures.filter((image) => !/^(?:\/|[A-Za-z]:[\\/]|\\\\)/.test(image.path));
+	if (lost.length > 0) {
+		const one = lost.length === 1;
+		return `Obsidian can't find ${listed(lost.map((image) => fileName(image.path)))} in your vault, so In the Open can't send ${one ? 'it' : 'them'}. Check the image's name in the note, or embed ${one ? 'it' : 'them'} again with ![[…]].`;
+	}
 	const blind = pictures.filter((image) => image.alt === '');
 	if (blind.length > 0) {
 		return `${listed(blind.map((image) => fileName(image.path)))} ${blind.length === 1 ? 'has' : 'have'} no alt text, the words a reader gets when they can't see an image. Write a few about what it shows after a |, like ![[bed.png|A raised bed in March]].`;

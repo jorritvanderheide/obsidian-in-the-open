@@ -5,8 +5,12 @@ breaking is in [Compatibility](docs/compatibility.md).
 
 ## Unreleased
 
-- When In the Open can't read the citation style or an image in your note, it
-  says so, and what to do. Before, it said this was a bug.
+- When In the Open can't read your citation style, or an image in your note,
+  it says so, and what to do. Before, it said this was a bug.
+- An image in your note that Obsidian can't find, like one whose name has a
+  typo, is named before anything is sent, with what to do. An image on the web,
+  written with its address, goes out in the post as written. Before, both
+  stopped publishing with a message that this was a bug.
 
 ## 2.3.0
 

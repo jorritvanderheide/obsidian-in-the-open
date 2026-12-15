@@ -43,6 +43,14 @@ describe('imageRefusal', () => {
 		expect(imageRefusal([{ alt: '', path: '/v/a.png' }, { alt: '', path: '/v/b.png' }], 'bw20.nl', '/media')).toMatch(/^a\.png and b\.png have no alt text, /);
 	});
 
+	// The core leaves an image Obsidian couldn't find as written, a name with no folder.
+	it('says first when Obsidian can\'t find an image', () => {
+		expect(imageRefusal([{ alt: 'A', path: 'my pic.png' }, bed], 'bw20.nl', '/media')).toBe(
+			"Obsidian can't find my pic.png in your vault, so In the Open can't send it. Check the image's name in the note, or embed it again with ![[…]].",
+		);
+		expect(imageRefusal([{ alt: '', path: 'C:\\v\\bed.png' }, { alt: 'B', path: '\\\\server\\v\\b.png' }], 'bw20.nl', '/media')).toMatch(/^bed\.png has no alt text/);
+	});
+
 	it('only sends PNG and JPEG', () => {
 		expect(imageRefusal([bed, { alt: 'A map', path: '/v/map.webp' }], 'bw20.nl', '/media')).toBe(
 			"In the Open can only send PNG and JPEG images, and map.webp isn't one. Save it as PNG or JPEG, then embed that in the note instead.",

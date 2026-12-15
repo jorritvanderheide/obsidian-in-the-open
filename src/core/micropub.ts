@@ -360,12 +360,19 @@ export interface Image {
 }
 
 const IMAGE = /!\[((?:[^\]\\]|\\.)*)\]\(<([^>]+)>(\s+"[^"\n]*")?\)/g;
+/** An address with a scheme, `https:`, which the core leaves as written. A drive, `C:`, is none. */
+const ADDRESS = /^[a-z][a-z0-9+.-]+:/i;
 
-/** The images in the note, each once, as the core resolved them to files. */
+/**
+ * The images in the note, each once, as the core resolved them to files. An
+ * image on the web is left out: it goes out in the post as written, and has
+ * nothing to upload.
+ */
 export function images(markdown: string): Image[] {
 	const found: Image[] = [];
 	for (const match of markdown.matchAll(IMAGE)) {
 		const image = { alt: (match[1] ?? '').trim(), path: match[2] ?? '' };
+		if (ADDRESS.test(image.path)) continue;
 		if (!found.some((each) => each.path === image.path && each.alt === image.alt)) found.push(image);
 	}
 	return found;
