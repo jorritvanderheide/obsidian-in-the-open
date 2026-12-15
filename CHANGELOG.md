@@ -3,7 +3,7 @@
 What changed in each release of In the Open, newest first. What counts as
 breaking is in [Compatibility](docs/compatibility.md).
 
-## Unreleased
+## 2.3.1
 
 - When In the Open can't read your citation style, or an image in your note,
   it says so, and what to do. Before, it said this was a bug.
