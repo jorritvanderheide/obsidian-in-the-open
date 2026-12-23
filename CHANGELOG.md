@@ -3,6 +3,13 @@
 What changed in each release of In the Open, newest first. What counts as
 breaking is in [Compatibility](docs/compatibility.md).
 
+## Unreleased
+
+- **One Publish row on a note's menu.** Right-click a note and choose
+  **Publish** for Publish note, Publish note as a draft and Set categories,
+  and for Withdraw note and Restore note on a note that has a post. They used
+  to be rows among Obsidian's own, mixed with other plugins' items.
+
 ## 2.3.1
 
 - When In the Open can't read your citation style, or an image in your note,

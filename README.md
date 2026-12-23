@@ -306,8 +306,8 @@ you already use. You can set your own in Settings → Hotkeys.
 - `In the Open: Set categories` - Asks your site which categories it has,
   and lets you switch on the ones the note is in, or add a new one.
 
-Every command except New post is also on a note's right-click menu, in the
-file explorer or on its tab.
+Every command except New post is also on a note's right-click menu, under
+**Publish**, in the file explorer or on its tab.
 
 <br/>
 

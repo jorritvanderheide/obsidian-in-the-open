@@ -30,6 +30,7 @@ Obsidian.
 | `src/core/links.ts` | Which published posts link to a note, to update once it has a post. Pure, with a test named after it. |
 | `src/core/uploads.ts` | The images uploaded, for each site, by a fingerprint of their content, so an image the site has already isn't uploaded again. Pure, with a test named after it. |
 | `src/core/sending.ts` | The new posts sent without hearing back, by their note's path, until the note has the post's address. Pure, with a test named after it. |
+| `src/core/menu-groups.ts` | Where the plugin's items go on a note's right-click menu, and the order of the groups that Loose Ends, Paper Trail, Due Credit, Take the Floor and In the Open add to it. The same file in all five. |
 | `src/core/steps.ts` | What publishing does next: whether a send may go, whether to compare and what to do when nothing changed, whether to ask what kind of update it is, the status the request sets, whether to say what the post won't show as Obsidian does, and the notices and questions those lead to. Pure, with a test named after it. |
 | `src/core/template.ts` | The post template the plugin ships, filling in its title, whether its properties still read once it is filled in (`templateRefusal`), the folders a path is in (`pathsTo`), and whether Obsidian hides it (`hidden`). Pure, with a test named after it. |
 | `src/http.ts` | What goes over the wire: Node's `https`, which never follows a redirect with the token. |

@@ -3,6 +3,7 @@ import { ExportError, failureMessage } from 'obsidian-citation-core';
 import { newPost } from './commands/new-post';
 import { linkingToUpdate, noteDeleted, noteMoved, postOf, publish, withdraw } from './commands/publish';
 import { setCategories } from './commands/set-categories';
+import { PUBLISH_SUBMENU, useGroup } from './core/menu-groups';
 import { loadSettings, type Settings } from './core/settings';
 import { SettingsTab } from './ui/settings-tab';
 import { decorate, undecorate } from './ui/title-bar';
@@ -49,13 +50,18 @@ export default class InTheOpen extends Plugin {
 		this.registerEvent(
 			this.app.workspace.on('file-menu', (menu, file) => {
 				if (!(file instanceof TFile)) return;
-				for (const command of commands) {
-					if (!available(file, command.published)) continue;
+				const offered = commands.filter((command) => available(file, command.published));
+				if (offered.length === 0) return;
+				// One Publish row with these behind it, in the group for what a note
+				// can be turned into (`core/menu-groups.ts`). Where a menu can't do
+				// that, a row each among Obsidian's own actions, as it was.
+				const section = useGroup(menu, 'output.publish', PUBLISH_SUBMENU) ?? 'action';
+				for (const command of offered) {
 					menu.addItem((item) =>
 						item
 							.setTitle(command.name)
 							.setIcon(command.icon)
-							.setSection('action')
+							.setSection(section)
 							.onClick(() => this.attempt(command.run(file))),
 					);
 				}
