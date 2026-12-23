@@ -3,7 +3,7 @@
 What changed in each release of In the Open, newest first. What counts as
 breaking is in [Compatibility](docs/compatibility.md).
 
-## Unreleased
+## 2.4.0
 
 - **One Publish row on a note's menu.** Right-click a note and choose
   **Publish** for Publish note, Publish note as a draft and Set categories,
